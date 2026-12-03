@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Window
     x:Class="CoolMediaPlayer.PanelWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -118,6 +118,7 @@
                     <Setter Property="FontSize" Value="16" />
                     <Setter Property="UseSystemFocusVisuals" Value="True" />
                     <Setter Property="FocusVisualMargin" Value="-2" />
+                    <Setter Property="CornerRadius" Value="999" /> <!-- the system focus ring follows the round disc -->
                     <Setter Property="Template">
                         <Setter.Value>
                             <ControlTemplate TargetType="Button">
@@ -166,6 +167,11 @@
         </Grid.Resources>
 
         <!-- The card. Everything inside slides in from the screen edge as one sheet of glass. -->
+        <!-- Where focus rests after the one start-up activation (PrimeInput): the panel is never the foreground window,
+             so no keyboard reaches it, and a system focus rectangle on the first button would only be a stray mark. -->
+        <ContentControl x:Name="FocusSink" Width="0" Height="0" IsTabStop="True" UseSystemFocusVisuals="False"
+                        AutomationProperties.AccessibilityView="Raw" />
+
         <Grid x:Name="Card" Width="360" Height="624" Margin="8,8,0,0" HorizontalAlignment="Left" VerticalAlignment="Top">
 
             <!-- 1. Live desktop blur. -->
@@ -217,9 +223,11 @@
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
 
-                <!-- Cover art: a tinted shadow underneath, then the art (or a quiet placeholder). -->
+                <!-- Cover art: a tinted shadow underneath, the live spectrum haloing it (composition, drawn in code),
+                     then the art (or a quiet placeholder). -->
                 <Grid Grid.Row="0" Width="304" Height="304">
                     <Grid x:Name="ArtShadowHost" />
+                    <Grid x:Name="SpectrumHost" IsHitTestVisible="False" AutomationProperties.AccessibilityView="Raw" />
                     <Border x:Name="ArtFrame" CornerRadius="18" Background="{ThemeResource ArtPlaceholderFill}">
                         <Grid>
                             <FontIcon x:Name="ArtPlaceholder" FontFamily="{StaticResource Icons}" Glyph="&#xEC4F;" FontSize="72"
@@ -229,8 +237,8 @@
                     </Border>
                 </Grid>
 
-                <!-- Title / artist -->
-                <StackPanel Grid.Row="1" Margin="0,18,0,0" Spacing="1">
+                <!-- Title / artist. The top margin clears the spectrum halo (it reaches 20 DIP below the art). -->
+                <StackPanel Grid.Row="1" Margin="0,24,0,0" Spacing="1">
                     <TextBlock x:Name="TitleText" Text="Niente in riproduzione" FontSize="20" FontWeight="SemiBold"
                                CharacterSpacing="-10" TextTrimming="CharacterEllipsis" MaxLines="1"
                                Foreground="{ThemeResource GlassText}" />

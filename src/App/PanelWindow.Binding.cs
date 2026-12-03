@@ -131,6 +131,8 @@ public sealed partial class PanelWindow
 
         UpdateProgress();
         UpdateProgressTimer();
+        UpdateSpectrumState();
+        if (!IsShown) _trimmer?.Poke(); // a hidden track change decoded a cover: give the memory back later
     }
 
     private void RefreshToggles()
@@ -211,6 +213,7 @@ public sealed partial class PanelWindow
 
         RefreshToggles();
         RefreshPlayOrb();
+        ApplySpectrumColor();
     }
 
     /// <summary>Repaints the wash for the current theme (dark glass is tinted by the colour, never lightened).</summary>
@@ -293,6 +296,7 @@ public sealed partial class PanelWindow
             SetProgressValue(0);
             ElapsedText.Text = "0:00";
             RemainingText.Text = "0:00";
+            _shownElapsed = _shownRemaining = -1;
             return;
         }
         var position = ProgressClock.Estimate(s, DateTimeOffset.Now);
@@ -310,10 +314,14 @@ public sealed partial class PanelWindow
         _settingProgress = false;
     }
 
+    private long _shownElapsed = -1, _shownRemaining = -1;
+
+    /// <summary>Rewrites the times only when a displayed second changes (not 30 times a second).</summary>
     private void SetTimes(TimeSpan position, TimeSpan duration)
     {
-        ElapsedText.Text = Format(position);
-        RemainingText.Text = "-" + Format(duration - position);
+        long elapsed = (long)Math.Max(0, position.TotalSeconds), remaining = (long)Math.Max(0, (duration - position).TotalSeconds);
+        if (elapsed != _shownElapsed) { _shownElapsed = elapsed; ElapsedText.Text = Format(position); }
+        if (remaining != _shownRemaining) { _shownRemaining = remaining; RemainingText.Text = "-" + Format(duration - position); }
     }
 
     private void OnProgressChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)

@@ -55,6 +55,7 @@ public sealed partial class PanelWindow : Window
         Card.OpacityTransition = new ScalarTransition { Duration = TimeSpan.FromMilliseconds(200) };
 
         InitializeBinding();
+        InitializeSpectrum();
 
         ApplyTheme();
         _uiSettings.ColorValuesChanged += (_, _) => DispatcherQueue.TryEnqueue(ApplyTheme);
@@ -82,6 +83,8 @@ public sealed partial class PanelWindow : Window
         RepaintWash();
         RefreshToggles();
         RefreshPlayOrb();
+        ApplySpectrumColor();
+        UpdateSpectrumState();
     }
 
     /// <summary>
@@ -94,9 +97,13 @@ public sealed partial class PanelWindow : Window
         var previous = GetForegroundWindow();
         PlaceAtRightEdge(); // card is offscreen and transparent: nothing visible flashes
         Activate();
+        FocusSink.Focus(FocusState.Programmatic); // no focus rectangle left on the first button
         AppWindow.Hide();
         if (previous != 0 && previous != Hwnd) SetForegroundWindow(previous);
     }
+
+    /// <summary>Test hook (CMP_OFFSCREEN): place the window outside every monitor.</summary>
+    private static readonly bool OffscreenForTests = Environment.GetEnvironmentVariable("CMP_OFFSCREEN") == "1";
 
     private static Vector3 Offscreen => new((float)(CardWidth + EdgeGap + 8), 0, 0);
 
@@ -184,6 +191,7 @@ public sealed partial class PanelWindow : Window
         int h = (int)Math.Ceiling((Margin * 2 + CardHeight) * scale);
         var work = info.rcWork;
         int x = work.Right - w;
+        if (OffscreenForTests) x += 20000; // soak tests render "shown" without covering the user's screen
         int y = work.Top + Math.Max(0, (work.Bottom - work.Top - h) / 2);
 
         AppWindow.MoveAndResize(new RectInt32(x, y, w, h));

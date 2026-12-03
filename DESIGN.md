@@ -202,7 +202,7 @@ Depth comes from the glass layers and one coloured glow. Nothing uses a structur
   - Hover: `glass-hover-*` disc.
   - Pressed: `glass-pressed-*` disc and the glyph at 0.8 opacity.
   - Disabled: the glyph at 0.35 opacity.
-- **Focus:** the system focus visual, at margin -2.
+- **Focus:** the system focus visual, at margin -2, following the round disc (CornerRadius 999). The panel is never the foreground window, so after the one start-up activation focus rests on an invisible, chrome-less sink and no stray ring is drawn.
 - **High Contrast:** the disc stays Window-coloured, and hover or press draws a 2 DIP Highlight ring instead of a fill.
 - **Toggles (shuffle, repeat):** active means the glyph takes the album-derived ink (see the Deepen-and-Lift Rule), and the UIA name gains ": attiva".
 
@@ -215,6 +215,23 @@ Depth comes from the glass layers and one coloured glow. Nothing uses a structur
 - **Pressed:** 0.85 opacity. **Disabled:** 0.4 opacity.
 - **High Contrast:** system ButtonFace fill, ButtonText glyph and 1 DIP ButtonText rim (the white rim is dropped), no sheen, and a 2 DIP Highlight ring on hover and press.
 - **Behaviour:** the glyph flips the moment the orb is clicked and reverts if the session rejects the command.
+
+### Live Spectrum (halo around the cover)
+*The music made visible: soft light breathing out of the record.*
+- **Form:** 112 beams around the art's whole outline, pushed out 3 DIP from its edge and spaced evenly by arc length. Each beam stands on the outward normal, so through the 18 DIP corners the beams fan a quarter turn and the halo follows the rounded edges without a seam. A beam is 4 DIP wide with round ends and 0 to 17 DIP long: a silent band shows nothing, so there is never a ring of studs at rest. The title block sits 24 DIP below the art, clear of the halo.
+- **Layout of the spectrum:** mirrored. Lows are at the top centre and highs at the bottom centre, with both sides identical. Between bands the level is cosine-interpolated, so the halo moves as one continuous wave.
+- **Softness:** the beams are drawn off-screen into a live VisualSurface. That picture masks a centred DropShadow (blur radius 16 DIP, in the beam colour), which is the glow. The same picture is shown on top at 30 % opacity as a faint core. What reads is light, not spikes. No text sits under the halo.
+- **Colour:** the album ink (the Deepen-and-Lift Rule: lifted on dark glass, deepened on light). Each beam is full colour at its foot, clear at its tip. The glow is the same colour.
+- **Signal:** WASAPI loopback, read-only, of the playing app alone (process loopback on the session's process tree, for example Spotify). If that app yields no sound for 2 s, the whole default output is used. The analysis is a 2048-point FFT with a Hann window, 30 log bands from 45 Hz to 14 kHz, and a +3 dB/octave tilt.
+- **Level of a band:** 0.6 × shape + 0.7 × punch, clamped to 1.
+  - *Shape* is the band against a running peak that relaxes at 9 dB/s, over a 30 dB floor, squared.
+  - *Punch* is how far the band just rose above its own one-second average, at full strength for 10 dB.
+  - A held note settles to about 0.6, while a kick or snare lifts its bars to the top.
+  - After silence, music blooms in from full punch.
+  - Levels below −40 dBFS are never boosted to full height.
+- **Motion:** each beam rises with a 40 ms time constant and falls with a 250 ms one, on real elapsed time and capped at about 60 fps. The whole halo fades in over 250 ms and out over 180 ms (ease-out 0.23, 1, 0.32, 1).
+- **When it runs:** only while the panel is shown, the music is playing, Windows animations are on and High Contrast is off. Otherwise the audio client is closed and the frame callback unhooked, so it costs nothing while hidden. With animations off it is absent, not frozen.
+- **Cost:** measured with Spotify playing, about 1.3–1.6 % of total CPU (16 logical cores), with the blur done on the GPU.
 
 ### Hairline Sliders (progress, volume)
 - **Track:** 3 DIP, `slider-track-*` (hover uses `slider-track-hover-*`).

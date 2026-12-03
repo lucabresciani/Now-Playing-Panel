@@ -17,6 +17,10 @@ public sealed class MediaService : IAsyncDisposable
     /// <summary>Upper bound for OS awaits made under the gate: a hung source app must not freeze the service.</summary>
     private static readonly TimeSpan OsTimeout = TimeSpan.FromSeconds(2);
 
+    /// <summary>Test hook (CMP_FOLLOW_ONLY): follow only sessions whose app id contains this text.</summary>
+    private static readonly string? FollowOnly =
+        Environment.GetEnvironmentVariable("CMP_FOLLOW_ONLY") is { Length: > 0 } f ? f : null;
+
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly HashSet<Session> _watched = new(ReferenceEqualityComparer.Instance);
     private readonly TrackArt _art = new();
@@ -180,6 +184,8 @@ public sealed class MediaService : IAsyncDisposable
     {
         if (_manager is not { } manager) return;
         var sessions = manager.GetSessions().ToList();
+        if (FollowOnly is { } only) // test hook: a soak instance follows only the fake source, never the user's music
+            sessions = sessions.Where(s => AppIdOf(s).Contains(only, StringComparison.OrdinalIgnoreCase)).ToList();
         WatchOnly(sessions);
 
         var infos = sessions.Select(s => new SessionInfo(AppIdOf(s), StateOf(s))).ToList();

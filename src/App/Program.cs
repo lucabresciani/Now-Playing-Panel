@@ -13,7 +13,11 @@ public static class Program
     {
         WinRT.ComWrappersSupport.InitializeComWrappers();
 
-        var main = AppInstance.FindOrRegisterForKey("CoolMediaPlayer.Main");
+        // A test instance with its own data dir (CMP_DATA_DIR) must not redirect into the user's real instance.
+        var key = Environment.GetEnvironmentVariable("CMP_DATA_DIR") is { Length: > 0 } dir
+            ? "CoolMediaPlayer.Test." + (uint)StringComparer.OrdinalIgnoreCase.GetHashCode(dir)
+            : "CoolMediaPlayer.Main";
+        var main = AppInstance.FindOrRegisterForKey(key);
         if (!main.IsCurrent)
         {
             var activation = AppInstance.GetCurrent().GetActivatedEventArgs();

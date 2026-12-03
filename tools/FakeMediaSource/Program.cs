@@ -1,6 +1,7 @@
-// Usage: FakeMediaSource [title] [artist] [hexColor1] [hexColor2]
+// Usage: FakeMediaSource [title] [artist] [hexColor1] [hexColor2] [--cycle=SECONDS]
 // Plays a silent loop through Windows.Media.Playback so it shows up as a real GSMTC session
 // (title, artist, cover, timeline, play/pause/next/prev). Runs until the process is killed.
+// --cycle=N changes title and cover every N seconds (soak test for track changes).
 using System.Runtime.InteropServices.WindowsRuntime;
 using Windows.Graphics.Imaging;
 using Windows.Media;
@@ -8,6 +9,10 @@ using Windows.Media.Core;
 using Windows.Media.Playback;
 using Windows.Storage;
 using Windows.Storage.Streams;
+
+var cycleArg = args.FirstOrDefault(a => a.StartsWith("--cycle="));
+double cycleSeconds = cycleArg is null ? 0 : double.Parse(cycleArg["--cycle=".Length..], System.Globalization.CultureInfo.InvariantCulture);
+args = args.Where(a => !a.StartsWith("--")).ToArray();
 
 var title = args.ElementAtOrDefault(0) ?? "Midnight Glass";
 var artist = args.ElementAtOrDefault(1) ?? "The Test Signals";
@@ -50,7 +55,21 @@ player.Source = item;
 
 player.Play();
 Console.WriteLine($"Playing silent session: {title} — {artist}. Ctrl+C to stop.");
-await Task.Delay(Timeout.Infinite);
+if (cycleSeconds <= 0) await Task.Delay(Timeout.Infinite);
+
+// Soak mode: a new title and a new cover every cycleSeconds, from a fixed palette of 8 covers.
+uint[] palette = [0xFF6A3D, 0x7B2FF7, 0x1DB954, 0x2F80ED, 0xF2C94C, 0xEB5757, 0x56CCF2, 0xBB6BD9];
+for (int n = 1; ; n++)
+{
+    await Task.Delay(TimeSpan.FromSeconds(cycleSeconds));
+    uint a = palette[n % palette.Length], b = palette[(n * 3 + 1) % palette.Length];
+    var path = Path.Combine(dir, $"cover-{a:X6}-{b:X6}.png");
+    if (!File.Exists(path)) await WriteGradientPng(path, a, b);
+    props.MusicProperties.Title = $"Soak track {n}";
+    props.Thumbnail = RandomAccessStreamReference.CreateFromFile(await StorageFile.GetFileFromPathAsync(path));
+    item.ApplyDisplayProperties(props);
+    Console.WriteLine($"TRACK {n}");
+}
 
 static uint Hex(string s) => Convert.ToUInt32(s.TrimStart('#'), 16);
 
