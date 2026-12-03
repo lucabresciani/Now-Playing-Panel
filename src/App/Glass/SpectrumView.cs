@@ -7,9 +7,9 @@ using Windows.UI;
 namespace CoolMediaPlayer.Glass;
 
 /// <summary>
-/// The music made visible, in the spirit of the big layered visualizers: solid waves of colour stacked around the
-/// cover, a white one in front and the album's colours behind, each trailing the one in front by a few frames so
-/// their edges flash out as the music moves. While it plays the cover steps back to 80 % to give the waves room,
+/// The music made visible, in the spirit of the big layered visualizers but quieter: translucent waves of the
+/// album's one colour stacked around the cover, each wider and fainter than the one in front and trailing it by a
+/// few frames, so they deepen toward the art and their edges ripple as the music moves. While it plays the cover steps back to 80 % to give the waves room,
 /// and pulses with the kick; the waves stay attached to its edge. They follow the art's rounded corners, and the
 /// spectrum is mirrored (lows at the top centre, highs at the bottom centre).
 /// <para>
@@ -21,25 +21,28 @@ namespace CoolMediaPlayer.Glass;
 /// </summary>
 internal sealed class SpectrumView
 {
-    public const int Layers = 4;            // back to front: [0] deepest colour ... [3] white
+    public const int Layers = 4;            // back to front: [0] widest and faintest ... [3] closest and densest
     private const float Sink = 8f;          // bars start under the art (hidden by it), so the fill meets its edge
-    private const float Swell = 34f;        // full level, front layer
+    private const float Swell = 24f;        // full level, front layer
     private const float BarWidth = 9f;      // wider than the spacing: neighbours merge into one filled wave
     private const int DelayFrames = 3;      // each layer behind trails the one in front by this many frames
     private const int SmoothPasses = 2;
     private const float CornerShare = 70f;  // DIP of the ring's bar budget each corner gets
     private const float PlayingFit = 0.8f;  // the art's scale while the waves run
     private const float PulseScale = 0.05f; // and how much more it grows at a full kick
-    private static readonly float[] LayerGain = [1.16f, 1.1f, 1.04f, 0.96f]; // back layers reach a little further
-    private static readonly float[] LayerRest = [4f, 3f, 2f, 1.5f];          // and show a rim at silence
-    private const float Margin = 4f + Swell * 1.2f + BarWidth;
+    private static readonly float[] LayerGain = [1.25f, 0.95f, 0.68f, 0.42f]; // spread apart: the colour fades outward in steps
+    private static readonly float[] LayerRest = [4f, 3f, 2f, 1f];             // a hairline at silence
+    private static readonly float[] LayerAlpha = [0.1f, 0.15f, 0.22f, 0.32f]; // one colour; overlaps deepen it toward the art
+    private const float Margin = 4f + Swell * 1.3f + BarWidth;
     private static readonly TimeSpan FadeIn = TimeSpan.FromMilliseconds(250), FadeOut = TimeSpan.FromMilliseconds(180);
     private static readonly TimeSpan Refit = TimeSpan.FromMilliseconds(450);
 
     private readonly Compositor _compositor;
     private readonly ContainerVisual _root;
     private readonly ShapeVisual[] _waves = new ShapeVisual[Layers];
-    private readonly CompositionColorBrush[] _inks = new CompositionColorBrush[Layers];
+    private readonly SpriteVisual[] _flats = new SpriteVisual[Layers]; // each wave as one flat picture, made translucent
+    private readonly CompositionVisualSurface[] _pictures = new CompositionVisualSurface[Layers];
+    private readonly CompositionColorBrush _ink;
     private readonly CompositionSpriteShape[][] _shapes = new CompositionSpriteShape[Layers][];
     private readonly CompositionPropertySet[] _levels = new CompositionPropertySet[Layers];
     private readonly CompositionPropertySet _art;   // fit (0.8 playing / 1 at rest) and bass (the kick)
@@ -109,6 +112,7 @@ internal sealed class SpectrumView
         var length = compositor.CreateExpressionAnimation("Base");
         length.SetScalarParameter("Width", BarWidth);
 
+        _ink = compositor.CreateColorBrush(Color.FromArgb(0, 255, 255, 255));
         _root = compositor.CreateContainerVisual();
         _root.Opacity = 0;
         _root.Offset = new Vector3(-Margin, -Margin, 0);
@@ -117,7 +121,6 @@ internal sealed class SpectrumView
             _levels[k] = compositor.CreatePropertySet();
             foreach (var name in _bandNames) _levels[k].InsertScalar(name, 0f);
             _sent[k] = new float[bands];
-            _inks[k] = compositor.CreateColorBrush(Color.FromArgb(0, 255, 255, 255));
             _waves[k] = compositor.CreateShapeVisual();
             _shapes[k] = new CompositionSpriteShape[points];
             length.SetReferenceParameter("p", _levels[k]);
@@ -129,7 +132,7 @@ internal sealed class SpectrumView
                 geometry.CornerRadius = new Vector2(BarWidth / 2);
                 geometry.Offset = new Vector2(0, -BarWidth / 2); // the bar's foot sits on the shape's origin
                 var shape = compositor.CreateSpriteShape(geometry);
-                shape.FillBrush = _inks[k];
+                shape.FillBrush = _ink;
                 _waves[k].Shapes.Add(shape);
                 _shapes[k][i] = shape;
 
@@ -138,7 +141,16 @@ internal sealed class SpectrumView
                 length.Expression = $"Vector2(Base + (p.{lo} * (1 - W) + p.{hi} * W) * Gain, Width)";
                 geometry.StartAnimation("Size", length);
             }
-            _root.Children.InsertAtTop(_waves[k]); // [0] at the back
+            // The bars of one wave overlap; they are drawn opaque, off-screen, into one live picture, and only that
+            // picture is translucent, so the wave is even (no darker seams where bars overlap).
+            _pictures[k] = compositor.CreateVisualSurface();
+            _pictures[k].SourceVisual = _waves[k];
+            var picture = compositor.CreateSurfaceBrush(_pictures[k]);
+            picture.Stretch = CompositionStretch.None;
+            _flats[k] = compositor.CreateSpriteVisual();
+            _flats[k].Brush = picture;
+            _flats[k].Opacity = LayerAlpha[k];
+            _root.Children.InsertAtTop(_flats[k]); // [0] at the back
         }
         ElementCompositionPreview.SetElementChildVisual(host, _root);
 
@@ -146,11 +158,8 @@ internal sealed class SpectrumView
         Layout(new Vector2((float)host.ActualWidth, (float)host.ActualHeight));
     }
 
-    /// <summary>Colours back to front (the last is the front wave).</summary>
-    public void SetColors(ReadOnlySpan<Color> backToFront)
-    {
-        for (int k = 0; k < Layers && k < backToFront.Length; k++) _inks[k].Color = backToFront[k];
-    }
+    /// <summary>The one colour of every wave; each wave's translucency is fixed, so they deepen where they overlap.</summary>
+    public void SetColor(Color c) => _ink.Color = Color.FromArgb(255, c.R, c.G, c.B);
 
     /// <summary>
     /// Band levels 0..1, lows first. Neighbouring bands are blended so the waves swell broadly; the front wave gets
@@ -223,6 +232,8 @@ internal sealed class SpectrumView
         var full = size + new Vector2(2 * Margin);
         _root.Size = full;
         foreach (var wave in _waves) wave.Size = full;
+        foreach (var flat in _flats) flat.Size = full;
+        foreach (var picture in _pictures) picture.SourceSize = full;
         _place.SetVector2Parameter("C", size / 2 + new Vector2(Margin));
 
         float r = MathF.Min(_cornerRadius, MathF.Min(size.X, size.Y) / 2);

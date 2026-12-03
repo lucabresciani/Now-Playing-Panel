@@ -216,20 +216,21 @@ Depth comes from the glass layers and one coloured glow. Nothing uses a structur
 - **High Contrast:** system ButtonFace fill, ButtonText glyph and 1 DIP ButtonText rim (the white rim is dropped), no sheen, and a 2 DIP Highlight ring on hover and press.
 - **Behaviour:** the glyph flips the moment the orb is clicked and reverts if the session rejects the command.
 
-### Live Spectrum (layered waves around the cover)
-*The music made visible, loud: stacked waves of colour breathing out of the record. The owner's reference is the big layered visualizers of the trap/EDM channels.*
-- **The cover steps back:** while the waves run, the art and its shadow ease to 80 % (450 ms, ease-out) and return to full size when the music stops. On every kick they grow a further 5 % × bass², where bass is the loudest of the four lowest bands.
-- **Form:** four solid waves around the art's outline, stacked from back to front, riding the scaled art's edge.
-  - At silence each shows a thin rim (4, 3, 2 and 1.5 DIP).
-  - At full level the front wave reaches 34 DIP. The waves behind reach 4, 10 and 16 % further, so their colours always border the front one.
-  - Each wave behind trails the one in front by 3 frames (about 50 ms), so colours flash out at the edges as the music moves.
-- **Drawing:** a wave is 240 overlapping round-ended bars, 9 DIP wide, on the outward normal; together they read as one filled shape. The bars start 8 DIP under the art so the fill meets its edge. Each corner gets a 70 DIP share of the bars, far more than its arc length, so the 90° fan stays solid. Lengths and positions are composition expressions over property sets (one per wave for the 30 band levels, one for the art's scale), so a frame writes a few numbers on the UI thread and the compositor shapes everything. No Win2D.
+### Live Spectrum (translucent halos around the cover)
+*The music made visible, with restraint: halos of the album's one colour breathing out of the record. The owner's reference is the layered visualizers of the trap/EDM channels, asked for "finer, more refined, fewer colours".*
+- **The cover steps back:** while the halos run, the art and its shadow ease to 80 % (450 ms, ease-out) and return to full size when the music stops. On every kick they grow a further 5 % × bass², where bass is the loudest of the four lowest bands.
+- **Form:** four solid waves around the art's outline, riding the scaled art's edge, all in one colour and each translucent.
+  - From back to front they reach 1.25, 0.95, 0.68 and 0.42 × 24 DIP at full level.
+  - Their opacity is 10, 15, 22 and 32 %, so where they overlap the colour deepens toward the art and fades outward in soft steps.
+  - At silence each is a hairline (4, 3, 2 and 1 DIP).
+  - Each wave behind trails the one in front by 3 frames (about 50 ms), so the edges ripple as the music moves.
+- **Colour:** the album ink (the Deepen-and-Lift Rule: lifted on dark glass, deepened on light).
+- **Drawing:**
+  - *Bars:* a wave is 240 overlapping round-ended bars, 9 DIP wide, on the outward normal. They start 8 DIP under the art, and each corner gets a 70 DIP share of the bars so the 90° fan stays solid.
+  - *Flattening:* each wave is drawn opaque, off-screen, into a live VisualSurface, and only that picture is translucent. Overlapping bars therefore never show as darker seams.
+  - *Expressions:* lengths and positions are composition expressions over property sets (one per wave for the 30 band levels, one for the art's scale). A frame writes a few numbers on the UI thread. No Win2D.
 - **Layout of the spectrum:** mirrored. Lows are at the top centre and highs at the bottom centre, with both sides identical. Neighbouring bands are blended (two passes of a 1-2-1 kernel) and cosine-interpolated between bars.
-- **Palette (back to front):**
-  - Colourful cover, dark theme: the album hue −40° (value 0.62), +35° (0.85), the hue itself (0.98), each at saturation ≥ 0.7; then white at 95 % in front.
-  - Light theme: softer tints behind and the deepened album ink in front.
-  - Grey covers: a ladder of greys.
-- **Signal and levels:** unchanged.
+- **Signal and levels:**
   - WASAPI loopback of the playing app, falling back to the whole output; a 2048-point FFT into 30 log bands, 45 Hz to 14 kHz, with a +3 dB/octave tilt.
   - A band's level is 0.6 × shape (against a peak relaxing at 9 dB/s, over a 30 dB floor, squared) + 0.7 × punch (rise over its own one-second average, full at 10 dB).
   - The smoother uses a 40 ms attack and a 250 ms release, capped at about 60 fps.
