@@ -13,6 +13,7 @@ public sealed class VolumeService : IDisposable
 
     private readonly Queue<Action> work = new(); // also the lock for thread/stopping
     private readonly VolumeWriteGate gate = new(() => Environment.TickCount64);
+    private readonly Guid eventContext = Guid.NewGuid(); // tags our own writes in device notifications
     private readonly Lock stateLock = new();
     private VolumeState state;
     private Thread? thread;
@@ -31,7 +32,8 @@ public sealed class VolumeService : IDisposable
     /// <summary>
     /// Raised when the volume, mute state or device changes from any source (keyboard keys, the Windows
     /// flyout, other apps, this service). Raised on a background thread: marshal to the UI thread.
-    /// Echoes of our own in-flight slider writes are suppressed so a drag never jumps back.
+    /// Mid-drag writes and the device's echoes of our own writes are not raised, so a drag never jumps
+    /// back; a final write always raises with the resulting state.
     /// </summary>
     public event Action<VolumeState>? Changed;
 
@@ -54,16 +56,19 @@ public sealed class VolumeService : IDisposable
     /// <summary>Sets the master volume (clamped to 0..1), throttled to ~60 Hz; <paramref name="final"/> writes immediately. Unmutes when raising above 0.</summary>
     public void SetVolume(float scalar01, bool final = false)
     {
-        if (float.IsNaN(scalar01)) return;
-        var value = Math.Clamp(scalar01, 0f, 1f);
-        Post(() => SetVolumeCore(value, final));
+        if (VolumeRules.Clamp(scalar01) is { } value)
+            Post(() => SetVolumeCore(value, final));
     }
 
     /// <summary>Nudges the master volume by <paramref name="delta"/> (e.g. +0.05 / -0.02) and writes immediately.</summary>
     public void Step(float delta)
     {
         if (float.IsNaN(delta)) return;
-        Post(() => SetVolumeCore(Math.Clamp((gate.Pending ?? State.Volume) + delta, 0f, 1f), final: true));
+        Post(() =>
+        {
+            if (VolumeRules.StepTarget(gate.Pending, State.Volume, delta) is { } value)
+                SetVolumeCore(value, final: true);
+        });
     }
 
     public void ToggleMute() => Post(() =>
@@ -80,7 +85,7 @@ public sealed class VolumeService : IDisposable
             Bind(force: true);
             return;
         }
-        Publish(current with { Muted = !current.Muted }, raise: true);
+        Publish(current with { Muted = !current.Muted }, Raise.IfChanged);
     });
 
     public void Dispose()
@@ -178,33 +183,34 @@ public sealed class VolumeService : IDisposable
         if (next is null)
         {
             Log.Info("No default output device");
-            Publish(Unavailable, raise: true);
+            Publish(Unavailable, Raise.IfChanged);
             return;
         }
 
         try
         {
             var ep = next.AudioEndpointVolume;
+            ep.NotificationGuid = eventContext;
             var gen = ++generation;
             volumeHandler = data =>
             {
                 // Copy now: the audio thread owns the notification data.
-                var (volume, muted) = (data.MasterVolume, data.Muted);
-                Post(() => { if (gen == generation) OnNotification(volume, muted); });
+                var (volume, muted, ours) = (data.MasterVolume, data.Muted, data.EventContext == eventContext);
+                Post(() => { if (gen == generation) OnNotification(volume, muted, ours); });
             };
             ep.OnVolumeNotification += volumeHandler;
             device = next;
             endpoint = ep;
             var name = next.FriendlyName;
             Log.Info($"Volume bound to '{name}'");
-            Publish(new VolumeState(ep.MasterVolumeLevelScalar, ep.Mute, true, name), raise: true);
+            Publish(new VolumeState(ep.MasterVolumeLevelScalar, ep.Mute, true, name), Raise.IfChanged);
         }
         catch (Exception ex)
         {
             Log.Error("Binding output device failed", ex);
             Unbind();
             next.Dispose();
-            Publish(Unavailable, raise: true);
+            Publish(Unavailable, Raise.IfChanged);
         }
     }
 
@@ -238,7 +244,7 @@ public sealed class VolumeService : IDisposable
     {
         if (endpoint is null) return;
         var current = State;
-        var unmute = current.Muted && value > 0;
+        var unmute = VolumeRules.Unmutes(current, value);
         try
         {
             if (unmute) endpoint.Mute = false;
@@ -250,26 +256,24 @@ public sealed class VolumeService : IDisposable
             Bind(force: true);
             return;
         }
-        // Mid-drag writes stay silent so the slider is never pushed to an older value.
-        Publish(current with { Volume = value, Muted = current.Muted && !unmute }, raise: final || unmute);
+        Publish(VolumeRules.AfterWrite(current, value), VolumeRules.WriteRaise(final, unmute));
     }
 
-    private void OnNotification(float volume, bool muted)
+    private void OnNotification(float volume, bool muted, bool ours)
     {
         var current = State;
-        // An echo of our own write keeps our value; a real external change comes through.
-        var next = current with { Volume = gate.IsEcho(volume) ? current.Volume : volume, Muted = muted };
-        Publish(next, raise: true);
+        var echo = !ours && gate.IsEcho(volume);
+        Publish(VolumeRules.AfterNotification(current, volume, muted, ours, echo), Raise.IfChanged);
     }
 
-    private void Publish(VolumeState next, bool raise)
+    private void Publish(VolumeState next, Raise raise)
     {
         lock (stateLock)
         {
-            if (next == state) return;
+            var previous = state;
             state = next;
+            if (!VolumeRules.Raises(raise, previous, next)) return;
         }
-        if (!raise) return;
         try
         {
             Changed?.Invoke(next);
