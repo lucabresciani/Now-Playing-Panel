@@ -17,12 +17,17 @@
                 <ResourceDictionary.ThemeDictionaries>
                     <ResourceDictionary x:Key="Dark">
                         <SolidColorBrush x:Key="GlassText" Color="#FFFFFFFF" />
-                        <SolidColorBrush x:Key="GlassTextSecondary" Color="#B8FFFFFF" />
-                        <SolidColorBrush x:Key="GlassTextTertiary" Color="#8CFFFFFF" />
+                        <SolidColorBrush x:Key="GlassTextSecondary" Color="#D1FFFFFF" />
+                        <SolidColorBrush x:Key="GlassTextTertiary" Color="#B3FFFFFF" />
+                        <SolidColorBrush x:Key="GlassSolidPlate" Color="#FF202024" />
                         <SolidColorBrush x:Key="GlassHover" Color="#1AFFFFFF" />
                         <SolidColorBrush x:Key="GlassPressed" Color="#2EFFFFFF" />
                         <SolidColorBrush x:Key="GlassTrack" Color="#33FFFFFF" />
                         <SolidColorBrush x:Key="GlassOuterLine" Color="#40000000" />
+                        <SolidColorBrush x:Key="PlayOrbFill" Color="#E6FFFFFF" />
+                        <SolidColorBrush x:Key="PlayOrbFillHover" Color="#FFFFFFFF" />
+                        <SolidColorBrush x:Key="PlayOrbFillPressed" Color="#CCFFFFFF" />
+                        <SolidColorBrush x:Key="PlayOrbGlyph" Color="#FF101014" />
                         <SolidColorBrush x:Key="SliderTrackFill" Color="#38FFFFFF" />
                         <SolidColorBrush x:Key="SliderTrackFillPointerOver" Color="#47FFFFFF" />
                         <SolidColorBrush x:Key="SliderTrackFillPressed" Color="#47FFFFFF" />
@@ -36,12 +41,17 @@
                     </ResourceDictionary>
                     <ResourceDictionary x:Key="Light">
                         <SolidColorBrush x:Key="GlassText" Color="#F2101014" />
-                        <SolidColorBrush x:Key="GlassTextSecondary" Color="#B3101014" />
-                        <SolidColorBrush x:Key="GlassTextTertiary" Color="#8C101014" />
+                        <SolidColorBrush x:Key="GlassTextSecondary" Color="#C7101014" />
+                        <SolidColorBrush x:Key="GlassTextTertiary" Color="#A6101014" />
+                        <SolidColorBrush x:Key="GlassSolidPlate" Color="#FFEEEEF2" />
                         <SolidColorBrush x:Key="GlassHover" Color="#14000000" />
                         <SolidColorBrush x:Key="GlassPressed" Color="#24000000" />
                         <SolidColorBrush x:Key="GlassTrack" Color="#26000000" />
                         <SolidColorBrush x:Key="GlassOuterLine" Color="#1F000000" />
+                        <SolidColorBrush x:Key="PlayOrbFill" Color="#E6101014" />
+                        <SolidColorBrush x:Key="PlayOrbFillHover" Color="#FF101014" />
+                        <SolidColorBrush x:Key="PlayOrbFillPressed" Color="#CC101014" />
+                        <SolidColorBrush x:Key="PlayOrbGlyph" Color="#FFFFFFFF" />
                         <SolidColorBrush x:Key="SliderTrackFill" Color="#26000000" />
                         <SolidColorBrush x:Key="SliderTrackFillPointerOver" Color="#33000000" />
                         <SolidColorBrush x:Key="SliderTrackFillPressed" Color="#33000000" />
@@ -57,10 +67,15 @@
                         <SolidColorBrush x:Key="GlassText" Color="{ThemeResource SystemColorWindowTextColor}" />
                         <SolidColorBrush x:Key="GlassTextSecondary" Color="{ThemeResource SystemColorWindowTextColor}" />
                         <SolidColorBrush x:Key="GlassTextTertiary" Color="{ThemeResource SystemColorWindowTextColor}" />
+                        <SolidColorBrush x:Key="GlassSolidPlate" Color="{ThemeResource SystemColorWindowColor}" />
                         <SolidColorBrush x:Key="GlassHover" Color="{ThemeResource SystemColorHighlightColor}" />
                         <SolidColorBrush x:Key="GlassPressed" Color="{ThemeResource SystemColorHighlightColor}" />
                         <SolidColorBrush x:Key="GlassTrack" Color="{ThemeResource SystemColorWindowTextColor}" />
                         <SolidColorBrush x:Key="GlassOuterLine" Color="{ThemeResource SystemColorWindowTextColor}" />
+                        <SolidColorBrush x:Key="PlayOrbFill" Color="{ThemeResource SystemColorButtonFaceColor}" />
+                        <SolidColorBrush x:Key="PlayOrbFillHover" Color="{ThemeResource SystemColorHighlightColor}" />
+                        <SolidColorBrush x:Key="PlayOrbFillPressed" Color="{ThemeResource SystemColorHighlightColor}" />
+                        <SolidColorBrush x:Key="PlayOrbGlyph" Color="{ThemeResource SystemColorButtonTextColor}" />
                     </ResourceDictionary>
                 </ResourceDictionary.ThemeDictionaries>
 
@@ -132,16 +147,19 @@
             <!-- 1. Live desktop blur. -->
             <SystemBackdropElement x:Name="Backdrop" CornerRadius="28">
                 <SystemBackdropElement.SystemBackdrop>
-                    <glass:PinnedAcrylicBackdrop />
+                    <glass:PinnedAcrylicBackdrop x:Name="GlassBackdrop" />
                 </SystemBackdropElement.SystemBackdrop>
             </SystemBackdropElement>
+
+            <!-- Solid plate when the glass must not be glass: high contrast, or Windows transparency effects off. -->
+            <Border x:Name="SolidPlate" CornerRadius="28" Background="{ThemeResource GlassSolidPlate}" Visibility="Collapsed" IsHitTestVisible="False" />
 
             <!-- 2. Colour of the music bleeding through the glass: two layers cross-fade on track change. -->
             <Border x:Name="WashA" CornerRadius="28" Opacity="0" IsHitTestVisible="False" />
             <Border x:Name="WashB" CornerRadius="28" Opacity="0" IsHitTestVisible="False" />
 
             <!-- 3. Specular band: light caught by the top of the glass. -->
-            <Border CornerRadius="28" IsHitTestVisible="False">
+            <Border x:Name="Specular" CornerRadius="28" IsHitTestVisible="False">
                 <Border.Background>
                     <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
                         <GradientStop Color="#24FFFFFF" Offset="0" />
@@ -153,7 +171,7 @@
 
             <!-- 4. Outer separation line + 5. rim of light (bright top-left, warm bottom-right). -->
             <Border CornerRadius="28" BorderThickness="1" BorderBrush="{ThemeResource GlassOuterLine}" IsHitTestVisible="False" />
-            <Border CornerRadius="27" BorderThickness="1.25" Margin="1" IsHitTestVisible="False">
+            <Border x:Name="Rim" CornerRadius="27" BorderThickness="1.25" Margin="1" IsHitTestVisible="False">
                 <Border.BorderBrush>
                     <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
                         <GradientStop Color="#A6FFFFFF" Offset="0" />
@@ -178,7 +196,8 @@
                 <!-- Header: source + lock -->
                 <Grid Grid.Row="0">
                     <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                        <FontIcon FontFamily="{StaticResource Icons}" Glyph="&#xE8D6;" FontSize="12" Foreground="{ThemeResource GlassTextTertiary}" />
+                        <FontIcon FontFamily="{StaticResource Icons}" Glyph="&#xE8D6;" FontSize="12" Foreground="{ThemeResource GlassTextTertiary}"
+                                  AutomationProperties.AccessibilityView="Raw" />
                         <TextBlock x:Name="SourceText" Text="Spotify" FontSize="12" FontWeight="SemiBold" CharacterSpacing="20"
                                    Foreground="{ThemeResource GlassTextTertiary}" />
                     </StackPanel>
@@ -193,8 +212,8 @@
                     <Border x:Name="ArtFrame" CornerRadius="18" Background="{ThemeResource GlassHover}">
                         <Grid>
                             <FontIcon x:Name="ArtPlaceholder" FontFamily="{StaticResource Icons}" Glyph="&#xEC4F;" FontSize="72"
-                                      Foreground="{ThemeResource GlassTextTertiary}" />
-                            <Image x:Name="ArtImage" Stretch="UniformToFill" />
+                                      Foreground="{ThemeResource GlassTextTertiary}" AutomationProperties.AccessibilityView="Raw" />
+                            <Image x:Name="ArtImage" Stretch="UniformToFill" AutomationProperties.AccessibilityView="Raw" />
                         </Grid>
                     </Border>
                 </Grid>
@@ -249,7 +268,7 @@
                         <Button.Template>
                             <ControlTemplate TargetType="Button">
                                 <Grid x:Name="RootGrid">
-                                    <Ellipse x:Name="Orb" Fill="#E6FFFFFF" />
+                                    <Ellipse x:Name="Orb" Fill="{ThemeResource PlayOrbFill}" />
                                     <Ellipse StrokeThickness="1">
                                         <Ellipse.Stroke>
                                             <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
@@ -264,12 +283,12 @@
                                             <VisualState x:Name="Normal" />
                                             <VisualState x:Name="PointerOver">
                                                 <VisualState.Setters>
-                                                    <Setter Target="Orb.Fill" Value="#FFFFFFFF" />
+                                                    <Setter Target="Orb.Fill" Value="{ThemeResource PlayOrbFillHover}" />
                                                 </VisualState.Setters>
                                             </VisualState>
                                             <VisualState x:Name="Pressed">
                                                 <VisualState.Setters>
-                                                    <Setter Target="Orb.Fill" Value="#CCFFFFFF" />
+                                                    <Setter Target="Orb.Fill" Value="{ThemeResource PlayOrbFillPressed}" />
                                                 </VisualState.Setters>
                                             </VisualState>
                                             <VisualState x:Name="Disabled">
@@ -282,7 +301,7 @@
                                 </Grid>
                             </ControlTemplate>
                         </Button.Template>
-                        <FontIcon x:Name="PlayGlyph" FontFamily="{StaticResource Icons}" Glyph="&#xE768;" FontSize="24" Foreground="#FF101014" Margin="2,0,0,0" />
+                        <FontIcon x:Name="PlayGlyph" FontFamily="{StaticResource Icons}" Glyph="&#xE768;" FontSize="24" Foreground="{ThemeResource PlayOrbGlyph}" Margin="2,0,0,0" />
                     </Button>
                     <Button x:Name="NextButton" Grid.Column="3" Style="{StaticResource GlassIconButton}" Width="48" Height="48" FontSize="20"
                             Content="&#xE893;" ToolTipService.ToolTip="Brano successivo" AutomationProperties.Name="Brano successivo" />

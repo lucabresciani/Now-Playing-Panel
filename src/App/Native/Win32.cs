@@ -78,6 +78,10 @@ internal static partial class Win32
     [LibraryImport("user32.dll")]
     public static partial nint GetForegroundWindow();
 
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool SetForegroundWindow(nint hWnd);
+
     [LibraryImport("gdi32.dll")]
     public static partial nint CreateRoundRectRgn(int x1, int y1, int x2, int y2, int w, int h);
 

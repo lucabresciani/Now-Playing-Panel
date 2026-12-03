@@ -55,6 +55,47 @@ public sealed partial class PanelWindow : Window
         Card.OpacityTransition = new ScalarTransition { Duration = TimeSpan.FromMilliseconds(200) };
 
         InitializeBinding();
+
+        ApplyTheme();
+        _uiSettings.ColorValuesChanged += (_, _) => DispatcherQueue.TryEnqueue(ApplyTheme);
+        _uiSettings.AdvancedEffectsEnabledChanged += (_, _) => DispatcherQueue.TryEnqueue(ApplyTheme);
+        _accessibility.HighContrastChanged += (_, _) => DispatcherQueue.TryEnqueue(ApplyTheme);
+    }
+
+    private readonly AccessibilitySettings _accessibility = new();
+
+    private bool IsHighContrast => _accessibility.HighContrast;
+
+    /// <summary>
+    /// Follows the Windows light/dark setting live, for both the XAML brushes and the glass.
+    /// High contrast drops every decorative light layer onto a solid system plate; with transparency
+    /// effects off the glass becomes a solid plate too, but keeps the colour of the music.
+    /// </summary>
+    private void ApplyTheme()
+    {
+        bool dark = _uiSettings.GetColorValue(UIColorType.Background).R < 128;
+        Root.RequestedTheme = dark ? ElementTheme.Dark : ElementTheme.Light;
+        GlassBackdrop.IsDark = dark;
+
+        bool hc = IsHighContrast;
+        SolidPlate.Visibility = hc || !_uiSettings.AdvancedEffectsEnabled ? Visibility.Visible : Visibility.Collapsed;
+        var decor = hc ? Visibility.Collapsed : Visibility.Visible;
+        WashA.Visibility = WashB.Visibility = Specular.Visibility = Rim.Visibility = ArtShadowHost.Visibility = decor;
+        RefreshToggles();
+    }
+
+    /// <summary>
+    /// WinUI only routes clicks to an island that has been activated at least once; a window that has
+    /// only ever been shown with WS_EX_NOACTIVATE gets hover but every press is cancelled. So at startup
+    /// the (still invisible) window is activated once, hidden, and the foreground handed straight back.
+    /// </summary>
+    public void PrimeInput()
+    {
+        var previous = GetForegroundWindow();
+        PlaceAtRightEdge(); // card is offscreen and transparent: nothing visible flashes
+        Activate();
+        AppWindow.Hide();
+        if (previous != 0 && previous != Hwnd) SetForegroundWindow(previous);
     }
 
     private static Vector3 Offscreen => new((float)(CardWidth + EdgeGap + 8), 0, 0);

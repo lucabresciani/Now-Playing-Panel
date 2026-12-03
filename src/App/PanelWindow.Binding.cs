@@ -15,6 +15,7 @@ using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Windows.Storage.Streams;
 using Windows.UI;
+using Windows.UI.ViewManagement;
 
 namespace CoolMediaPlayer;
 
@@ -34,7 +35,6 @@ public sealed partial class PanelWindow
     private DispatcherQueueTimer _progressTimer = null!;
     private DropShadow _artShadow = null!;
     private SpriteVisual _artShadowCaster = null!;
-    private Brush _toggleRest = null!;
 
     /// <summary>True while a slider is being dragged: the panel must not auto-hide under the pointer.</summary>
     public bool IsInteracting => _seekDragging || _volumeDragging;
@@ -43,7 +43,6 @@ public sealed partial class PanelWindow
 
     private void InitializeBinding()
     {
-        _toggleRest = ShuffleButton.Foreground;
         _progressTimer = DispatcherQueue.CreateTimer();
         _progressTimer.Interval = TimeSpan.FromMilliseconds(33);
         _progressTimer.Tick += (_, _) => UpdateProgress();
@@ -75,6 +74,15 @@ public sealed partial class PanelWindow
             wash.OpacityTransition = new ScalarTransition { Duration = TimeSpan.FromMilliseconds(700) };
         CreateArtShadow();
         ApplyMedia(null);
+        // DEBUG-INPUT (temporary)
+        PlayButton.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler((_, e) => Log.Info($"DBG pressed {e.Pointer.PointerDeviceType}")), true);
+        PlayButton.AddHandler(UIElement.PointerReleasedEvent, new PointerEventHandler((_, _) => Log.Info("DBG released")), true);
+        PlayButton.AddHandler(UIElement.PointerCaptureLostEvent, new PointerEventHandler((_, _) => Log.Info("DBG capture lost")), true);
+        PlayButton.AddHandler(UIElement.PointerCanceledEvent, new PointerEventHandler((_, _) => Log.Info("DBG canceled")), true);
+        PlayButton.Click += (_, _) => Log.Info("DBG click");
+        LockButton.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler((_, _) => Log.Info("DBG lock pressed")), true);
+        LockButton.AddHandler(UIElement.PointerCanceledEvent, new PointerEventHandler((_, _) => Log.Info("DBG lock canceled")), true);
+        LockButton.Click += (_, _) => Log.Info("DBG lock click");
     }
 
     public void Attach(MediaService media, VolumeService volume)
@@ -119,10 +127,8 @@ public sealed partial class PanelWindow
 
         ShuffleButton.Visibility = has && s!.CanShuffle ? Visibility.Visible : Visibility.Collapsed;
         RepeatButton.Visibility = has && s!.CanRepeat ? Visibility.Visible : Visibility.Collapsed;
-        SetToggle(ShuffleButton, s?.Shuffle == true, "Riproduzione casuale");
         RepeatButton.Content = s?.Repeat == RepeatMode.Track ? GlyphRepeatOne : GlyphRepeatAll;
-        SetToggle(RepeatButton, s?.Repeat is RepeatMode.List or RepeatMode.Track,
-            s?.Repeat == RepeatMode.Track ? "Ripeti brano" : "Ripeti");
+        RefreshToggles();
 
         if (!ReferenceEquals(s?.Thumbnail, _artBytes))
             _ = LoadArtAsync(s?.Thumbnail);
@@ -131,9 +137,19 @@ public sealed partial class PanelWindow
         UpdateProgressTimer();
     }
 
+    private void RefreshToggles()
+    {
+        if (ShuffleButton is null) return; // theme applied before binding is wired
+        SetToggle(ShuffleButton, _snap?.Shuffle == true, "Riproduzione casuale");
+        SetToggle(RepeatButton, _snap?.Repeat is RepeatMode.List or RepeatMode.Track,
+            _snap?.Repeat == RepeatMode.Track ? "Ripeti brano" : "Ripeti");
+    }
+
     private void SetToggle(Button b, bool active, string label)
     {
-        b.Foreground = active ? new SolidColorBrush(Lift(_accent)) : _toggleRest;
+        // Inactive: back to the style's theme brush (a stored brush would go stale on a theme switch).
+        if (active) b.Foreground = new SolidColorBrush(ToggleInk(_accent));
+        else b.ClearValue(Control.ForegroundProperty);
         var text = active ? $"{label}: attiva" : label;
         ToolTipService.SetToolTip(b, text);
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(b, text);
@@ -187,9 +203,7 @@ public sealed partial class PanelWindow
         _artShadow.Opacity = hasArt ? 0.85f : 0f;
         _artShadowCaster.IsVisible = hasArt;
 
-        SetToggle(ShuffleButton, _snap?.Shuffle == true, "Riproduzione casuale");
-        SetToggle(RepeatButton, _snap?.Repeat is RepeatMode.List or RepeatMode.Track,
-            _snap?.Repeat == RepeatMode.Track ? "Ripeti brano" : "Ripeti");
+        RefreshToggles();
     }
 
     private static RadialGradientBrush WashBrush(Color c) => new()
@@ -334,18 +348,39 @@ public sealed partial class PanelWindow
     }
 
     /// <summary>Feedback on press, not on release: the control dips the moment it is touched.</summary>
-    private static void AddPressFeedback(Button b)
+    /// <remarks>With Windows animations off the dip is skipped; the pressed disc still answers the press.</remarks>
+    private void AddPressFeedback(Button b)
     {
         b.ScaleTransition = new Vector3Transition { Duration = TimeSpan.FromMilliseconds(140) };
         b.SizeChanged += (_, e) => b.CenterPoint = new Vector3((float)e.NewSize.Width / 2, (float)e.NewSize.Height / 2, 0);
-        b.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler((_, _) => b.Scale = new Vector3(0.92f, 0.92f, 1)), true);
+        b.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler((_, _) =>
+        {
+            if (_uiSettings.AnimationsEnabled) b.Scale = new Vector3(0.92f, 0.92f, 1);
+        }), true);
         PointerEventHandler up = (_, _) => b.Scale = Vector3.One;
         b.AddHandler(UIElement.PointerReleasedEvent, up, true);
         b.AddHandler(UIElement.PointerCaptureLostEvent, up, true);
         b.AddHandler(UIElement.PointerExitedEvent, up, true);
     }
 
-    /// <summary>Accent used as text/glyph colour must stay readable on the smoky glass.</summary>
+    /// <summary>
+    /// Accent as glyph colour, readable on the glass it sits on: lifted toward white on smoky glass,
+    /// deepened on milky glass, and the system highlight in high contrast.
+    /// </summary>
+    private Color ToggleInk(Color c)
+    {
+        if (IsHighContrast) return _uiSettings.UIElementColor(UIElementType.Highlight);
+        return Root.ActualTheme == ElementTheme.Light ? Deepen(c) : Lift(c);
+    }
+
+    private static Color Deepen(Color c)
+    {
+        double max = Math.Max(c.R, Math.Max(c.G, c.B));
+        if (max <= 110) return c;
+        double k = 110 / max;
+        return Color.FromArgb(255, (byte)(c.R * k), (byte)(c.G * k), (byte)(c.B * k));
+    }
+
     private static Color Lift(Color c)
     {
         double max = Math.Max(c.R, Math.Max(c.G, c.B));

@@ -34,6 +34,7 @@ public partial class App : Application
         StartupManager.Apply(_settings.StartAtLogin);
 
         _panel = new PanelWindow();
+        _panel.PrimeInput();
         _panel.SetLocked(_settings.Locked);
         _panel.LockRequested += () =>
         {
