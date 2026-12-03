@@ -49,6 +49,41 @@ public class MediaLiveProbeTests(ITestOutputHelper output)
         }
     }
 
+    /// <summary>Checks whether WinRT hands out the same wrapper for a session across GetSessions() calls and as event
+    /// sender. Only subscribes and listens; play something (Spotify, a browser tab) yourself during the 10 s window.</summary>
+    [LiveFact]
+    public async Task SessionIdentity()
+    {
+        var manager = await GlobalSystemMediaTransportControlsSessionManager.RequestAsync();
+        var sessions = manager.GetSessions();
+        var again = manager.GetSessions();
+        output.WriteLine($"Sessions: {sessions.Count}");
+        for (var i = 0; i < Math.Min(sessions.Count, again.Count); i++)
+            output.WriteLine($"- {sessions[i].SourceAppUserModelId}: same wrapper across GetSessions(): {ReferenceEquals(sessions[i], again[i])}");
+
+        var same = 0;
+        var different = 0;
+        void Count(object sender, object s)
+        {
+            if (ReferenceEquals(sender, s)) Interlocked.Increment(ref same);
+            else Interlocked.Increment(ref different);
+        }
+        var unsubscribe = new List<Action>();
+        foreach (var s in sessions)
+        {
+            Windows.Foundation.TypedEventHandler<GlobalSystemMediaTransportControlsSession, PlaybackInfoChangedEventArgs> p = (x, _) => Count(x, s);
+            Windows.Foundation.TypedEventHandler<GlobalSystemMediaTransportControlsSession, TimelinePropertiesChangedEventArgs> t = (x, _) => Count(x, s);
+            Windows.Foundation.TypedEventHandler<GlobalSystemMediaTransportControlsSession, MediaPropertiesChangedEventArgs> m = (x, _) => Count(x, s);
+            s.PlaybackInfoChanged += p;
+            s.TimelinePropertiesChanged += t;
+            s.MediaPropertiesChanged += m;
+            unsubscribe.Add(() => { s.PlaybackInfoChanged -= p; s.TimelinePropertiesChanged -= t; s.MediaPropertiesChanged -= m; });
+        }
+        await Task.Delay(TimeSpan.FromSeconds(10));
+        unsubscribe.ForEach(u => u());
+        output.WriteLine($"Session events: sender was the subscribed wrapper {same}x, a different object {different}x");
+    }
+
     [LiveFact]
     public async Task ServiceSnapshot()
     {

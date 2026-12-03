@@ -14,6 +14,8 @@ public sealed class MediaService : IAsyncDisposable
 {
     private const long MaxThumbnailBytes = 4 * 1024 * 1024;
     private static readonly TimeSpan MediaDebounce = TimeSpan.FromMilliseconds(250);
+    /// <summary>Upper bound for OS awaits made under the gate: a hung source app must not freeze the service.</summary>
+    private static readonly TimeSpan OsTimeout = TimeSpan.FromSeconds(2);
 
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly HashSet<Session> _watched = new(ReferenceEqualityComparer.Instance);
@@ -27,10 +29,13 @@ public sealed class MediaService : IAsyncDisposable
     private CancellationTokenSource? _debounce;
     private volatile bool _disposed;
     private volatile MediaSnapshot? _current;
+    private readonly Lock _raiseLock = new();
+    private MediaSnapshot? _raised;
 
     public MediaSnapshot? Current => _current;
 
-    /// <summary>Raised when <see cref="Current"/> changes; null means no session. May fire on a background thread.</summary>
+    /// <summary>Raised when <see cref="Current"/> changes; null means no session. May fire on any thread (normally a background one),
+    /// outside the service's internal lock, one invocation at a time; rapid changes may be coalesced into the latest.</summary>
     public event Action<MediaSnapshot?>? SnapshotChanged;
 
     public async Task StartAsync()
@@ -38,8 +43,8 @@ public sealed class MediaService : IAsyncDisposable
         if (_manager is not null || _disposed) return;
         try
         {
-            var manager = await Manager.RequestAsync();
-            await _gate.WaitAsync();
+            var manager = await Manager.RequestAsync().AsTask().ConfigureAwait(false);
+            await _gate.WaitAsync().ConfigureAwait(false);
             try
             {
                 if (_manager is not null || _disposed) return;
@@ -54,7 +59,7 @@ public sealed class MediaService : IAsyncDisposable
             Log.Error("Media: session manager unavailable", ex);
             return;
         }
-        await RunAsync("start", () => RefreshAsync(rebind: false));
+        await RunAsync("start", () => RefreshAsync(rebind: false)).ConfigureAwait(false);
     }
 
     public Task<bool> TogglePlayPauseAsync() => TryAsync("play/pause", s => s.TryTogglePlayPauseAsync().AsTask());
@@ -68,7 +73,7 @@ public sealed class MediaService : IAsyncDisposable
     {
         try
         {
-            if (!await Launcher.LaunchUriAsync(new Uri("spotify:")))
+            if (!await Launcher.LaunchUriAsync(new Uri("spotify:")).AsTask().ConfigureAwait(false))
                 Log.Warn("Media: launching Spotify returned false (not installed?)");
         }
         catch (Exception ex)
@@ -82,7 +87,7 @@ public sealed class MediaService : IAsyncDisposable
         if (_disposed) return;
         _disposed = true;
         Interlocked.Exchange(ref _debounce, null)?.Cancel();
-        await _gate.WaitAsync();
+        await _gate.WaitAsync().ConfigureAwait(false);
         try
         {
             if (_manager is { } m)
@@ -103,50 +108,50 @@ public sealed class MediaService : IAsyncDisposable
     private void OnCurrentSessionChanged(Manager sender, CurrentSessionChangedEventArgs args) => Refresh("current session changed");
     private void OnPlaybackInfoChanged(Session sender, PlaybackInfoChangedEventArgs args) => Refresh("playback info changed");
 
-    private void OnTimelineChanged(Session sender, TimelinePropertiesChangedEventArgs args)
-    {
-        if (!ReferenceEquals(sender, _session)) return;
+    // Timeline and media-property handlers are only attached to the bound session, so they don't filter on
+    // `sender`: WinRT doesn't promise that sender is the same wrapper as _session. A late event from a session
+    // that was just unbound costs one harmless re-read of the current one.
+    private void OnTimelineChanged(Session sender, TimelinePropertiesChangedEventArgs args) =>
         _ = RunAsync("timeline", () =>
         {
-            if (ReferenceEquals(sender, _session)) Publish();
+            Publish();
             return Task.CompletedTask;
         });
-    }
 
     private void OnMediaPropertiesChanged(Session sender, MediaPropertiesChangedEventArgs args)
     {
-        if (!ReferenceEquals(sender, _session)) return;
         var cts = new CancellationTokenSource();
         Interlocked.Exchange(ref _debounce, cts)?.Cancel();
-        _ = DebouncedTrackRefreshAsync(sender, cts.Token);
+        _ = DebouncedTrackRefreshAsync(cts.Token);
     }
 
-    private async Task DebouncedTrackRefreshAsync(Session session, CancellationToken token)
+    private async Task DebouncedTrackRefreshAsync(CancellationToken token)
     {
-        try { await Task.Delay(MediaDebounce, token); }
+        try { await Task.Delay(MediaDebounce, token).ConfigureAwait(false); }
         catch (OperationCanceledException) { return; }
         await RunAsync("media properties", async () =>
         {
-            if (!ReferenceEquals(session, _session)) return;
-            await LoadTrackAsync(session);
+            if (token.IsCancellationRequested || _session is not { } session) return; // rebound meanwhile
+            await LoadTrackAsync(session).ConfigureAwait(false);
             Publish();
-        });
+        }).ConfigureAwait(false);
     }
 
     private void Refresh(string reason) => _ = RunAsync(reason, () => RefreshAsync(rebind: false));
 
     // ---- core (always under _gate) ----
 
-    /// <summary>Runs <paramref name="work"/> under the gate. A failure (typically a COM error from a session that
-    /// went away) is logged and followed by one forced re-pick/rebind.</summary>
-    private async Task RunAsync(string what, Func<Task> work, bool isRecovery = false)
+    /// <summary>Runs <paramref name="work"/> under the gate, then raises SnapshotChanged outside it. A failure
+    /// (typically a COM error or timeout from a session that went away) is logged and followed by one forced
+    /// re-pick/rebind.</summary>
+    internal async Task RunAsync(string what, Func<Task> work, bool isRecovery = false)
     {
         if (_disposed) return;
         var failed = false;
-        await _gate.WaitAsync();
+        await _gate.WaitAsync().ConfigureAwait(false);
         try
         {
-            if (!_disposed && _manager is not null) await work();
+            if (!_disposed) await work().ConfigureAwait(false);
         }
         catch (Exception ex)
         {
@@ -155,13 +160,14 @@ public sealed class MediaService : IAsyncDisposable
         }
         finally { _gate.Release(); }
 
+        RaiseIfChanged();
         if (failed && !isRecovery)
-            await RunAsync("rebind", () => RefreshAsync(rebind: true), isRecovery: true);
+            await RunAsync("rebind", () => RefreshAsync(rebind: true), isRecovery: true).ConfigureAwait(false);
     }
 
     private async Task RefreshAsync(bool rebind)
     {
-        var manager = _manager!;
+        if (_manager is not { } manager) return;
         var sessions = manager.GetSessions().ToList();
         WatchOnly(sessions);
 
@@ -173,7 +179,7 @@ public sealed class MediaService : IAsyncDisposable
         if (rebind || !ReferenceEquals(chosen, _session))
         {
             Bind(chosen);
-            if (chosen is not null) await LoadTrackAsync(chosen);
+            if (chosen is not null) await LoadTrackAsync(chosen).ConfigureAwait(false);
         }
         Publish();
     }
@@ -222,33 +228,41 @@ public sealed class MediaService : IAsyncDisposable
 
     private async Task LoadTrackAsync(Session session)
     {
-        var props = await session.TryGetMediaPropertiesAsync();
+        var props = await session.TryGetMediaPropertiesAsync().AsTask().WaitAsync(OsTimeout).ConfigureAwait(false);
         _title = props?.Title ?? "";
         _artist = (string.IsNullOrEmpty(props?.Artist) ? props?.AlbumArtist : props.Artist) ?? "";
         _album = props?.AlbumTitle ?? "";
         _trackKey = TrackArt.KeyFor(_appId, _title, _artist, _album);
-        _thumbnail = _art.Resolve(_trackKey, props?.Thumbnail is { } thumb ? await ReadThumbnailAsync(thumb) : null);
+        _thumbnail = _art.Resolve(_trackKey, props?.Thumbnail is { } thumb ? await ReadThumbnailAsync(thumb, OsTimeout).ConfigureAwait(false) : null);
     }
 
-    private static async Task<byte[]?> ReadThumbnailAsync(Windows.Storage.Streams.IRandomAccessStreamReference reference)
+    /// <summary>Reads the thumbnail bytes; null if missing, oversized, failing or slower than <paramref name="timeout"/>
+    /// (the abandoned read finishes or dies on its own).</summary>
+    internal static async Task<byte[]?> ReadThumbnailAsync(Windows.Storage.Streams.IRandomAccessStreamReference reference, TimeSpan timeout)
     {
         try
         {
-            using var stream = await reference.OpenReadAsync();
-            if (stream.Size == 0 || stream.Size > MaxThumbnailBytes) return null;
-            using var input = stream.AsStreamForRead();
-            using var buffer = new MemoryStream((int)stream.Size);
-            await input.CopyToAsync(buffer);
-            return buffer.ToArray();
+            return await ReadAll().WaitAsync(timeout).ConfigureAwait(false);
         }
         catch (Exception ex)
         {
-            Log.Warn($"Media: thumbnail unreadable ({ex.Message})");
+            Log.Warn($"Media: thumbnail unreadable ({ex.GetType().Name}: {ex.Message})");
             return null;
+        }
+
+        async Task<byte[]?> ReadAll()
+        {
+            using var stream = await reference.OpenReadAsync().AsTask().ConfigureAwait(false);
+            if (stream.Size == 0 || stream.Size > MaxThumbnailBytes) return null;
+            using var input = stream.AsStreamForRead();
+            using var buffer = new MemoryStream((int)stream.Size);
+            await input.CopyToAsync(buffer).ConfigureAwait(false);
+            return buffer.ToArray();
         }
     }
 
-    /// <summary>Reads playback info and timeline from the bound session and raises SnapshotChanged if anything differs.</summary>
+    /// <summary>Reads playback info and timeline from the bound session into <see cref="Current"/>;
+    /// <see cref="RunAsync"/> raises SnapshotChanged once the gate is released.</summary>
     private void Publish()
     {
         MediaSnapshot? next = null;
@@ -257,8 +271,6 @@ public sealed class MediaService : IAsyncDisposable
             var playback = s.GetPlaybackInfo();
             var controls = playback?.Controls;
             var timeline = s.GetTimelineProperties();
-            var updatedAt = timeline?.LastUpdatedTime ?? default;
-            if (updatedAt.Year < 2000) updatedAt = DateTimeOffset.Now; // unset by the app
 
             next = new MediaSnapshot(
                 SourceAppId: _appId,
@@ -271,18 +283,46 @@ public sealed class MediaService : IAsyncDisposable
                 State: Map(playback?.PlaybackStatus),
                 Position: timeline?.Position ?? TimeSpan.Zero,
                 Duration: timeline is null ? TimeSpan.Zero : timeline.EndTime - timeline.StartTime,
-                PositionUpdatedAt: updatedAt,
+                PositionUpdatedAt: timeline?.LastUpdatedTime ?? default,
                 PlaybackRate: playback?.PlaybackRate is > 0 and var rate ? rate : 1,
                 CanPlayPause: controls is not null && (controls.IsPlayPauseToggleEnabled || controls.IsPlayEnabled || controls.IsPauseEnabled),
                 CanNext: controls?.IsNextEnabled ?? false,
                 CanPrevious: controls?.IsPreviousEnabled ?? false,
                 CanSeek: controls?.IsPlaybackPositionEnabled ?? false);
+            next = StabilizeStamp(next, _current, DateTimeOffset.Now);
         }
+        Commit(next);
+    }
 
-        if (next == _current) return;
-        _current = next;
-        try { SnapshotChanged?.Invoke(next); }
-        catch (Exception ex) { Log.Error("Media: SnapshotChanged handler threw", ex); }
+    /// <summary>Some apps never stamp their timeline. Stamping such a sample with "now" on every publish would make
+    /// every snapshot look new and restart progress extrapolation from a stale position, so the previous stamp is
+    /// kept while the sample (app, track, position, state, rate) is unchanged.</summary>
+    internal static MediaSnapshot StabilizeStamp(MediaSnapshot next, MediaSnapshot? previous, DateTimeOffset now)
+    {
+        if (next.PositionUpdatedAt.Year >= 2000) return next;
+        var unchanged = previous is not null && previous.SourceAppId == next.SourceAppId && previous.TrackKey == next.TrackKey
+            && previous.Position == next.Position && previous.State == next.State && previous.PlaybackRate == next.PlaybackRate;
+        return next with { PositionUpdatedAt = unchanged ? previous!.PositionUpdatedAt : now };
+    }
+
+    /// <summary>Sets <see cref="Current"/>; call under the gate.</summary>
+    internal void Commit(MediaSnapshot? next)
+    {
+        if (next != _current) _current = next;
+    }
+
+    /// <summary>Delivers the latest <see cref="Current"/> if it differs from the last one delivered. Called after
+    /// the gate is released; the separate lock keeps deliveries one at a time and in order.</summary>
+    private void RaiseIfChanged()
+    {
+        lock (_raiseLock)
+        {
+            var snapshot = _current;
+            if (snapshot == _raised) return;
+            _raised = snapshot;
+            try { SnapshotChanged?.Invoke(snapshot); }
+            catch (Exception ex) { Log.Error("Media: SnapshotChanged handler threw", ex); }
+        }
     }
 
     private async Task<bool> TryAsync(string what, Func<Session, Task<bool>> action)
@@ -291,7 +331,7 @@ public sealed class MediaService : IAsyncDisposable
         if (session is null || _disposed) return false;
         try
         {
-            return await action(session);
+            return await action(session).ConfigureAwait(false);
         }
         catch (Exception ex)
         {
