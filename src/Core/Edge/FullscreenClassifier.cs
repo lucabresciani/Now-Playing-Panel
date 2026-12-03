@@ -27,7 +27,8 @@ public static class FullscreenClassifier
         var isShell = foregroundClassName is not null && ShellClasses.Contains(foregroundClassName);
         if (isShell)
             return false;
-        if (notificationState == QunsBusy)
+        // No foreground window (focus change, Win+D, last window closed) is a shell moment too.
+        if (notificationState == QunsBusy && foregroundClassName is not null)
             return true;
 
         return !foregroundHasCaption

@@ -23,12 +23,13 @@ public class FullscreenClassifierTests
     [InlineData(Busy, "MultitaskingViewFrame", false)]
     [InlineData(Busy, "XamlExplorerHostIslandWindow", false)]
     [InlineData(Busy, "progman", false)]           // Win32 class names are case-insensitive
+    [InlineData(Busy, null, false)]                // no foreground window (focus change, Win+D)
     // Quiet states with an ordinary captioned window.
     [InlineData(NotPresent, "Notepad", false)]
     [InlineData(AcceptsNotifications, "Notepad", false)]
     [InlineData(QuietTime, "Notepad", false)]
     [InlineData(App, "Notepad", false)]
-    public void NotificationState(int state, string cls, bool expected) =>
+    public void NotificationState(int state, string? cls, bool expected) =>
         Assert.Equal(expected, FullscreenClassifier.IsFullscreen(state, cls, new PixelRect(100, 100, 900, 700), Monitor, foregroundHasCaption: true));
 
     [Theory]

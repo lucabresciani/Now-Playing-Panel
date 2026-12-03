@@ -16,14 +16,25 @@ public sealed class EdgeRevealMachine(int dwellMs = 200, int hideDelayMs = 400)
     private TimeSpan? _outsideSince;  // cursor continuously outside the panel (panel visible) since
     private TimeSpan? _manualSince;   // manual show still waiting for the cursor to enter the panel
     private bool _wasVisible;
+    private bool _wasFullscreen;
 
+    /// <summary>
+    /// Feeds one poll sample and returns what the App should do now. Actions are level-triggered requests,
+    /// not one-shot events: until <see cref="EdgeInput.PanelVisible"/> reflects them, the same Show/Hide can be
+    /// returned again on later samples (Hide on every sample while locked). The App must treat a Show while
+    /// showing/visible and a Hide while hiding/hidden as no-ops (e.g. not restart an animation).
+    /// </summary>
     public EdgeAction Update(in EdgeInput input)
     {
         if (_wasVisible && !input.PanelVisible)
             _manualSince = null; // hidden by someone else: a stale manual grace must not leak into the next show
         _wasVisible = input.PanelVisible;
 
-        return input.PanelVisible ? UpdateVisible(input) : UpdateHidden(input);
+        // Fullscreen hides only when it starts, so a manual show over an already-fullscreen app sticks.
+        var fullscreenStarted = input.FullscreenActive && !_wasFullscreen;
+        _wasFullscreen = input.FullscreenActive;
+
+        return input.PanelVisible ? UpdateVisible(input, fullscreenStarted) : UpdateHidden(input);
     }
 
     /// <summary>
@@ -33,6 +44,7 @@ public sealed class EdgeRevealMachine(int dwellMs = 200, int hideDelayMs = 400)
     public void NotifyShownManually(TimeSpan now)
     {
         _manualSince = now;
+        _wasVisible = false; // only a hide seen after this show may drop the grace, not one already in flight
         _outsideSince = null;
         _zoneSince = null;
     }
@@ -65,11 +77,11 @@ public sealed class EdgeRevealMachine(int dwellMs = 200, int hideDelayMs = 400)
         return EdgeAction.Show;
     }
 
-    private EdgeAction UpdateVisible(in EdgeInput input)
+    private EdgeAction UpdateVisible(in EdgeInput input, bool fullscreenStarted)
     {
         _zoneSince = null;
 
-        if (input.Locked || input.FullscreenActive)
+        if (input.Locked || fullscreenStarted)
             return Hide();
 
         var inside = InTriggerZone(input)

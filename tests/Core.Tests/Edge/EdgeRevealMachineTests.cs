@@ -129,6 +129,31 @@ public class EdgeRevealMachineTests
         [
             V(InPanel, 0), V(InPanel, 10, Hide, fullscreen: true),
         ]),
+        ["fullscreen: a manual show over an already-fullscreen app is not hidden by it"] = (100,
+        [
+            H(Away, 0, fullscreen: true), V(Away, 116, fullscreen: true), V(Away, 366, fullscreen: true),
+            V(Away, 4099, fullscreen: true), V(Away, 4100, Hide, fullscreen: true),
+        ]),
+        ["fullscreen: cursor in a manually shown panel keeps it open over fullscreen"] = (0,
+        [
+            H(Away, 0, fullscreen: true), V(InPanel, 16, fullscreen: true), V(InPanel, 10_000, fullscreen: true),
+        ]),
+        ["fullscreen: starting again while shown hides"] = (0,
+        [
+            H(Away, 0, fullscreen: true), V(InPanel, 16, fullscreen: true), V(InPanel, 100), V(InPanel, 116, Hide, fullscreen: true),
+        ]),
+        ["repeat: lock returns Hide on every sample until the panel is hidden"] = (null,
+        [
+            V(InPanel, 0), V(InPanel, 10, Hide, locked: true), V(InPanel, 20, Hide, locked: true), H(InPanel, 30, locked: true),
+        ]),
+        ["repeat: Hide comes again after hideDelayMs while the panel still reports visible"] = (null,
+        [
+            V(Away, 0), V(Away, 400, Hide), V(Away, 416), V(Away, 815), V(Away, 816, Hide),
+        ]),
+        ["repeat: Show comes again after dwellMs while the panel still reports hidden"] = (null,
+        [
+            H(Edge, 0), H(Edge, 200, Show), H(Edge, 216), H(Edge, 415), H(Edge, 416, Show),
+        ]),
         ["manual: cursor never enters -> hides after 4 s"] = (0,
         [
             V(Away, 0), V(Away, 500), V(Away, 3999), V(Away, 4000, Hide),
@@ -171,6 +196,20 @@ public class EdgeRevealMachineTests
             var actual = machine.Update(Input(s.Pos.X, s.Pos.Y, s.Ms, s.Visible, s.Button, s.Capture, s.Locked, s.Fullscreen));
             Assert.True(s.Expect == actual, $"t={s.Ms}ms at {s.Pos}: expected {s.Expect}, got {actual}");
         }
+    }
+
+    [Fact]
+    public void Manual_NotifiedWhileAHideIsInFlight_KeepsTheGrace()
+    {
+        // Cursor left the panel for the tray; the tray is clicked before the poll sees the panel hidden.
+        var machine = new EdgeRevealMachine();
+        Assert.Equal(None, machine.Update(Input(Away.X, Away.Y, 0, visible: true)));
+        machine.NotifyShownManually(TimeSpan.FromMilliseconds(5));
+
+        Assert.Equal(None, machine.Update(Input(Away.X, Away.Y, 16, visible: false)));
+        Assert.Equal(None, machine.Update(Input(Away.X, Away.Y, 30, visible: true)));
+        Assert.Equal(None, machine.Update(Input(Away.X, Away.Y, 4004, visible: true)));
+        Assert.Equal(Hide, machine.Update(Input(Away.X, Away.Y, 4005, visible: true)));
     }
 
     [Theory]
