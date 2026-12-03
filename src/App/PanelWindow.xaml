@@ -24,9 +24,12 @@
                         <SolidColorBrush x:Key="GlassPressed" Color="#2EFFFFFF" />
                         <SolidColorBrush x:Key="GlassHoverStroke" Color="Transparent" />
                         <SolidColorBrush x:Key="ArtPlaceholderFill" Color="#1AFFFFFF" />
-                        <SolidColorBrush x:Key="GlassTrack" Color="#33FFFFFF" />
                         <SolidColorBrush x:Key="GlassOuterLine" Color="#40000000" />
-                        <SolidColorBrush x:Key="PlayOrbFill" Color="#E6585E70" />
+                        <SolidColorBrush x:Key="PlayOrbFill" Color="#E6586078" />
+                        <LinearGradientBrush x:Key="PlayOrbRim" StartPoint="0,0" EndPoint="1,1">
+                            <GradientStop Color="#CCFFFFFF" Offset="0" />
+                            <GradientStop Color="#26FFFFFF" Offset="1" />
+                        </LinearGradientBrush>
                         <LinearGradientBrush x:Key="PlayOrbSheen" StartPoint="0,0" EndPoint="0,1">
                             <GradientStop Color="#59FFFFFF" Offset="0" />
                             <GradientStop Color="#00FFFFFF" Offset="0.55" />
@@ -53,9 +56,12 @@
                         <SolidColorBrush x:Key="GlassPressed" Color="#24000000" />
                         <SolidColorBrush x:Key="GlassHoverStroke" Color="Transparent" />
                         <SolidColorBrush x:Key="ArtPlaceholderFill" Color="#14000000" />
-                        <SolidColorBrush x:Key="GlassTrack" Color="#26000000" />
                         <SolidColorBrush x:Key="GlassOuterLine" Color="#1F000000" />
-                        <SolidColorBrush x:Key="PlayOrbFill" Color="#E6585E70" />
+                        <SolidColorBrush x:Key="PlayOrbFill" Color="#E6586078" />
+                        <LinearGradientBrush x:Key="PlayOrbRim" StartPoint="0,0" EndPoint="1,1">
+                            <GradientStop Color="#CCFFFFFF" Offset="0" />
+                            <GradientStop Color="#26FFFFFF" Offset="1" />
+                        </LinearGradientBrush>
                         <LinearGradientBrush x:Key="PlayOrbSheen" StartPoint="0,0" EndPoint="0,1">
                             <GradientStop Color="#59FFFFFF" Offset="0" />
                             <GradientStop Color="#00FFFFFF" Offset="0.55" />
@@ -83,11 +89,11 @@
                         <SolidColorBrush x:Key="GlassPressed" Color="{ThemeResource SystemColorWindowColor}" />
                         <SolidColorBrush x:Key="GlassHoverStroke" Color="{ThemeResource SystemColorHighlightColor}" />
                         <SolidColorBrush x:Key="ArtPlaceholderFill" Color="{ThemeResource SystemColorWindowColor}" />
-                        <SolidColorBrush x:Key="GlassTrack" Color="{ThemeResource SystemColorWindowTextColor}" />
                         <SolidColorBrush x:Key="GlassOuterLine" Color="{ThemeResource SystemColorWindowTextColor}" />
                         <SolidColorBrush x:Key="PlayOrbFill" Color="{ThemeResource SystemColorButtonFaceColor}" />
                         <SolidColorBrush x:Key="PlayOrbGlyph" Color="{ThemeResource SystemColorButtonTextColor}" />
                         <SolidColorBrush x:Key="PlayOrbSheen" Color="Transparent" />
+                        <SolidColorBrush x:Key="PlayOrbRim" Color="{ThemeResource SystemColorButtonTextColor}" />
                     </ResourceDictionary>
                 </ResourceDictionary.ThemeDictionaries>
 
@@ -241,9 +247,9 @@
                     </Grid.RowDefinitions>
                     <Slider x:Name="ProgressSlider" Minimum="0" Maximum="1000" Value="0" StepFrequency="1" IsThumbToolTipEnabled="False"
                             AutomationProperties.Name="Avanzamento del brano" />
-                    <TextBlock x:Name="ElapsedText" Grid.Row="1" Margin="0,-2,0,0" Text="0:00" FontSize="12" FontWeight="Medium"
+                    <TextBlock x:Name="ElapsedText" Typography.NumeralAlignment="Tabular" Grid.Row="1" Margin="0,-2,0,0" Text="0:00" FontSize="12" FontWeight="Medium"
                                Foreground="{ThemeResource GlassTextTertiary}" />
-                    <TextBlock x:Name="RemainingText" Grid.Row="1" Margin="0,-2,0,0" Text="0:00" FontSize="12" FontWeight="Medium" HorizontalAlignment="Right"
+                    <TextBlock x:Name="RemainingText" Typography.NumeralAlignment="Tabular" Grid.Row="1" Margin="0,-2,0,0" Text="0:00" FontSize="12" FontWeight="Medium" HorizontalAlignment="Right"
                                Foreground="{ThemeResource GlassTextTertiary}" />
                 </Grid>
 
@@ -260,14 +266,8 @@
                                     <Ellipse x:Name="Orb" Fill="{TemplateBinding Background}" />
                                     <Ellipse x:Name="Sheen" Fill="{ThemeResource PlayOrbSheen}" Opacity="0.75" IsHitTestVisible="False" />
 
-                                    <Ellipse x:Name="OrbRim" StrokeThickness="1" IsHitTestVisible="False">
-                                        <Ellipse.Stroke>
-                                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                                <GradientStop Color="#CCFFFFFF" Offset="0" />
-                                                <GradientStop Color="#26FFFFFF" Offset="1" />
-                                            </LinearGradientBrush>
-                                        </Ellipse.Stroke>
-                                    </Ellipse>
+                                    <Ellipse x:Name="OrbRim" Stroke="{ThemeResource PlayOrbRim}" StrokeThickness="1" IsHitTestVisible="False" />
+
                                     <Ellipse x:Name="FocusRing" StrokeThickness="2" IsHitTestVisible="False" />
                                     <ContentPresenter x:Name="Content" HorizontalAlignment="Center" VerticalAlignment="Center" Content="{TemplateBinding Content}" />
                                     <VisualStateManager.VisualStateGroups>
@@ -312,7 +312,7 @@
                             ToolTipService.ToolTip="Disattiva audio" AutomationProperties.Name="Disattiva audio" />
                     <Slider x:Name="VolumeSlider" Grid.Column="1" Minimum="0" Maximum="100" Value="0" StepFrequency="1" VerticalAlignment="Center"
                             IsThumbToolTipEnabled="False" AutomationProperties.Name="Volume di sistema" />
-                    <TextBlock x:Name="VolumeText" Grid.Column="2" Text="" Width="26" TextAlignment="Right" VerticalAlignment="Center"
+                    <TextBlock x:Name="VolumeText" Typography.NumeralAlignment="Tabular" Grid.Column="2" Text="" Width="26" TextAlignment="Right" VerticalAlignment="Center"
                                FontSize="12" FontWeight="Medium" Foreground="{ThemeResource GlassTextTertiary}" />
                 </Grid>
 
