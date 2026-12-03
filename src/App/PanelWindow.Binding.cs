@@ -30,7 +30,11 @@ public sealed partial class PanelWindow
     private VolumeService? _volume;
     private MediaSnapshot? _snap;
     private byte[]? _artBytes;
+    private const double ArtSize = 304;
+
     private Color _accent = ArtColor.Neutral;
+    private Border? _activeWash;   // the wash layer currently carrying the music's colour
+    private double _washTarget;    // its opacity when the panel is shown
     private bool _seekDragging, _volumeDragging, _settingProgress, _settingVolume;
     private DispatcherQueueTimer _progressTimer = null!;
     private DropShadow _artShadow = null!;
@@ -58,7 +62,8 @@ public sealed partial class PanelWindow
             if (_media is null) return;
             if (_snap is null) { await _media.LaunchSpotifyAsync(); return; }
             PlayGlyph.Glyph = PlayGlyph.Glyph == GlyphPlay ? GlyphPause : GlyphPlay; // respond now, the session confirms
-            await _media.TogglePlayPauseAsync();
+            if (!await _media.TogglePlayPauseAsync())
+                PlayGlyph.Glyph = _snap?.State == PlaybackState.Playing ? GlyphPause : GlyphPlay; // rejected: show the real state
         };
         PrevButton.Click += async (_, _) => { if (_media is not null) await _media.PreviousAsync(); };
         NextButton.Click += async (_, _) => { if (_media is not null) await _media.NextAsync(); };
@@ -158,7 +163,7 @@ public sealed partial class PanelWindow
         }
         try
         {
-            var bitmap = new BitmapImage { DecodePixelWidth = (int)(312 * (Content.XamlRoot?.RasterizationScale ?? 2)) };
+            var bitmap = new BitmapImage { DecodePixelWidth = (int)(ArtSize * (Content.XamlRoot?.RasterizationScale ?? 2)) };
             using (var stream = new InMemoryRandomAccessStream())
             {
                 await stream.WriteAsync(bytes.AsBuffer());
@@ -174,6 +179,12 @@ public sealed partial class PanelWindow
         catch (Exception ex)
         {
             Log.Warn($"Cover art could not be shown: {ex.Message}");
+            if (!ReferenceEquals(bytes, _artBytes)) return; // a newer track owns the art now
+            // Never leave the previous track's cover and colour on screen. _artBytes stays set so the
+            // same broken thumbnail is not decoded again on every snapshot.
+            ArtImage.Source = null;
+            ArtPlaceholder.Visibility = Visibility.Visible;
+            ApplyAccent(ArtColor.Neutral, hasArt: false);
         }
     }
 
@@ -181,11 +192,15 @@ public sealed partial class PanelWindow
     private void ApplyAccent(Color color, bool hasArt)
     {
         _accent = color;
-        // Cross-fade the wash: paint the hidden layer with the new colour, then swap which one is visible.
-        var (incoming, outgoing) = WashA.Opacity > 0 ? (WashB, WashA) : (WashA, WashB);
+        // Cross-fade the wash: paint the idle layer with the new colour, then swap which one carries it.
+        // While the panel is hidden the new layer is painted but held dark, so the next show still blooms.
+        var incoming = _activeWash == WashA ? WashB : WashA;
+        var outgoing = incoming == WashA ? WashB : WashA;
         incoming.Background = WashBrush(color);
-        incoming.Opacity = hasArt ? 0.75 : 0.35;
         outgoing.Opacity = 0;
+        _washTarget = hasArt ? 0.75 : 0.35;
+        _activeWash = incoming;
+        incoming.Opacity = IsShown ? _washTarget : 0;
 
         var shadowColor = _compositor.CreateColorKeyFrameAnimation();
         shadowColor.InsertKeyFrame(1f, color);
@@ -195,21 +210,54 @@ public sealed partial class PanelWindow
         _artShadowCaster.IsVisible = hasArt;
 
         RefreshToggles();
+        RefreshPlayOrb();
     }
 
-    private static RadialGradientBrush WashBrush(Color c) => new()
+    /// <summary>Repaints the wash for the current theme (dark glass is tinted by the colour, never lightened).</summary>
+    private void RepaintWash()
     {
-        Center = new Windows.Foundation.Point(0.5, 0.62),
-        GradientOrigin = new Windows.Foundation.Point(0.5, 0.62),
-        RadiusX = 0.95,
-        RadiusY = 0.6,
-        GradientStops =
+        if (_activeWash is { } w) w.Background = WashBrush(_accent);
+    }
+
+    /// <summary>
+    /// The colour of the music as a glow that peaks behind the (opaque) art, not behind the text.
+    /// On dark glass the colour is darkened so it tints the smoke instead of washing it toward grey.
+    /// </summary>
+    private RadialGradientBrush WashBrush(Color c)
+    {
+        if (Root.ActualTheme != ElementTheme.Light)
+            c = Color.FromArgb(255, (byte)(c.R * 0.6), (byte)(c.G * 0.6), (byte)(c.B * 0.6));
+        return new RadialGradientBrush
         {
-            new GradientStop { Color = Color.FromArgb(0xB0, c.R, c.G, c.B), Offset = 0 },
-            new GradientStop { Color = Color.FromArgb(0x40, c.R, c.G, c.B), Offset = 0.6 },
-            new GradientStop { Color = Color.FromArgb(0x00, c.R, c.G, c.B), Offset = 1 },
-        },
-    };
+            Center = new Windows.Foundation.Point(0.5, 0.4),
+            GradientOrigin = new Windows.Foundation.Point(0.5, 0.4),
+            RadiusX = 0.95,
+            RadiusY = 0.6,
+            GradientStops =
+            {
+                new GradientStop { Color = Color.FromArgb(0x80, c.R, c.G, c.B), Offset = 0 },
+                new GradientStop { Color = Color.FromArgb(0x40, c.R, c.G, c.B), Offset = 0.6 },
+                new GradientStop { Color = Color.FromArgb(0x00, c.R, c.G, c.B), Offset = 1 },
+            },
+        };
+    }
+
+    /// <summary>
+    /// The play orb carries the album colour, deep enough that its white glyph stays readable even
+    /// where the orb sits over a white window. High contrast: system button colours.
+    /// </summary>
+    private void RefreshPlayOrb()
+    {
+        if (IsHighContrast)
+        {
+            PlayButton.Background = new SolidColorBrush(_uiSettings.UIElementColor(UIElementType.ButtonFace));
+            PlayGlyph.Foreground = new SolidColorBrush(_uiSettings.UIElementColor(UIElementType.ButtonText));
+            return;
+        }
+        var d = Deepen(_accent, 120);
+        PlayButton.Background = new SolidColorBrush(Color.FromArgb(0xE6, d.R, d.G, d.B));
+        PlayGlyph.Foreground = new SolidColorBrush(Colors.White);
+    }
 
     /// <summary>A soft, art-coloured glow under the cover; composition shadow, since XAML has no blur.</summary>
     private void CreateArtShadow()
@@ -221,7 +269,7 @@ public sealed partial class PanelWindow
         _artShadow.Color = ArtColor.Neutral;
 
         var sprite = _artShadowCaster = _compositor.CreateSpriteVisual();
-        sprite.Size = new Vector2(312 - 40, 312 - 40);
+        sprite.Size = new Vector2((float)ArtSize - 40, (float)ArtSize - 40);
         sprite.Offset = new Vector3(20, 20, 0);
         sprite.Brush = _compositor.CreateColorBrush(Colors.Black);
         sprite.Shadow = _artShadow;
@@ -364,11 +412,11 @@ public sealed partial class PanelWindow
         return Root.ActualTheme == ElementTheme.Light ? Deepen(c) : Lift(c);
     }
 
-    private static Color Deepen(Color c)
+    private static Color Deepen(Color c, double cap = 110)
     {
         double max = Math.Max(c.R, Math.Max(c.G, c.B));
-        if (max <= 110) return c;
-        double k = 110 / max;
+        if (max <= cap) return c;
+        double k = cap / max;
         return Color.FromArgb(255, (byte)(c.R * k), (byte)(c.G * k), (byte)(c.B * k));
     }
 

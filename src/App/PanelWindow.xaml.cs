@@ -79,7 +79,9 @@ public sealed partial class PanelWindow : Window
         SolidPlate.Visibility = hc || !_uiSettings.AdvancedEffectsEnabled ? Visibility.Visible : Visibility.Collapsed;
         var decor = hc ? Visibility.Collapsed : Visibility.Visible;
         WashA.Visibility = WashB.Visibility = Specular.Visibility = Rim.Visibility = ArtShadowHost.Visibility = decor;
+        RepaintWash();
         RefreshToggles();
+        RefreshPlayOrb();
     }
 
     /// <summary>
@@ -117,10 +119,22 @@ public sealed partial class PanelWindow : Window
         if (!_uiSettings.AnimationsEnabled)
         {
             Card.Translation = Vector3.Zero;
+            if (_activeWash is not null) _activeWash.Opacity = _washTarget;
             return;
         }
         // Sheet spring, starting from wherever the card is now (so it is interruptible), no cartoon bounce.
         Card.StartAnimation(CreateSpring(Vector3.Zero, damping: 0.86f, periodMs: 55));
+
+        // Signature: the colour of the music blooms in behind the arriving glass (700 ms opacity transition).
+        int token = _transition;
+        var bloom = DispatcherQueue.CreateTimer();
+        bloom.Interval = TimeSpan.FromMilliseconds(90);
+        bloom.IsRepeating = false;
+        bloom.Tick += (_, _) =>
+        {
+            if (token == _transition && IsShown && _activeWash is not null) _activeWash.Opacity = _washTarget;
+        };
+        bloom.Start();
     }
 
     public void HidePanel()
@@ -142,6 +156,7 @@ public sealed partial class PanelWindow : Window
             if (token != _transition) return; // re-shown mid-flight
             AppWindow.Hide();
             Card.Translation = Offscreen;
+            if (_activeWash is not null) _activeWash.Opacity = 0; // fades out unseen, ready to bloom again
         };
         timer.Start();
     }

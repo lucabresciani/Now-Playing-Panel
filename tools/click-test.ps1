@@ -1,6 +1,6 @@
 # Waits until the user has been idle >= 60 s, then reveals the panel and clicks the LOCK button
 # (harmless: no media command). Clicks only if the panel window is actually visible.
-param([int]$LockX = 2980, [int]$LockY = 353, [int]$MaxWaitMin = 45)
+param([int]$LockX = 2972, [int]$LockY = 1465, [int]$MaxWaitMin = 45)
 $root = Split-Path $PSScriptRoot -Parent
 $deadline = (Get-Date).AddMinutes($MaxWaitMin)
 while ([double](& "$PSScriptRoot\idle.ps1") -lt 60) {
