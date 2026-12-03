@@ -15,7 +15,7 @@ namespace CoolMediaPlayer;
 public sealed partial class PanelWindow
 {
     private const int SpectrumBands = 30;
-    private const int SpectrumBars = 112; // about one every 11 DIP around the cover: their glows overlap into one soft halo
+    private const int SpectrumPoints = 256; // around the cover: about one every 5 DIP, so the wave reads as a curve
 
     private readonly SpectrumCapture _spectrumCapture = new(SpectrumBands);
     private readonly SpectrumSmoother _smoother = new(SpectrumBands);
@@ -28,7 +28,7 @@ public sealed partial class PanelWindow
 
     private void InitializeSpectrum()
     {
-        _spectrum = new SpectrumView(_compositor, SpectrumHost, SpectrumBands, SpectrumBars,
+        _spectrum = new SpectrumView(_compositor, SpectrumHost, SpectrumBands, SpectrumPoints,
                                      (float)ArtFrame.CornerRadius.TopLeft);
         ShownChanged += _ => UpdateSpectrumState();
         _trimmer = new MemoryTrimmer(DispatcherQueue, () => IsShown);
@@ -66,13 +66,13 @@ public sealed partial class PanelWindow
     }
 
     /// <summary>
-    /// The album colour for the beams, inked for the theme like the active toggles (lifted on smoke, deepened on
-    /// milky glass) so a dark or pale cover still reads. No text sits under the halo, so the foot can be strong.
+    /// The album colour for the wave, inked for the theme like the active toggles (lifted on smoke, deepened on
+    /// milky glass) so a dark or pale cover still reads. No text sits under the wave, so it can be full strength.
     /// </summary>
     private void ApplySpectrumColor()
     {
         if (_spectrum is null) return;
-        _spectrum.SetColor(ToggleInk(_accent), 0xFF); // full colour at the foot; the view keeps the beams faint over their glow
+        _spectrum.SetColor(ToggleInk(_accent));
     }
 
     private void HookFrames(bool hook)

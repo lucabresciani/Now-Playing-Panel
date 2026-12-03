@@ -18,7 +18,7 @@
                     <ResourceDictionary x:Key="Dark">
                         <SolidColorBrush x:Key="GlassText" Color="#FFFFFFFF" />
                         <SolidColorBrush x:Key="GlassTextSecondary" Color="#EBFFFFFF" />
-                        <SolidColorBrush x:Key="GlassTextTertiary" Color="#D9FFFFFF" />
+                        <SolidColorBrush x:Key="GlassTextTertiary" Color="#E6FFFFFF" />
                         <SolidColorBrush x:Key="GlassSolidPlate" Color="#FF202024" />
                         <SolidColorBrush x:Key="GlassHover" Color="#1AFFFFFF" />
                         <SolidColorBrush x:Key="GlassPressed" Color="#2EFFFFFF" />

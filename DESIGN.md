@@ -6,7 +6,7 @@ colors:
   play-orb-neutral: "#586078E6"
   glass-text-dark: "#FFFFFF"
   glass-text-secondary-dark: "#FFFFFFEB"
-  glass-text-tertiary-dark: "#FFFFFFD9"
+  glass-text-tertiary-dark: "#FFFFFFE6"
   glass-hover-dark: "#FFFFFF1A"
   glass-pressed-dark: "#FFFFFF2E"
   glass-outer-line-dark: "#00000040"
@@ -124,7 +124,7 @@ The panel is achromatic glass with one borrowed hue, the album's.
 - **Deep Orb** (`play-orb-neutral`): the play orb with no art. With art, the orb is the album colour deepened so its brightest channel is at most 120, at alpha E6.
 
 ### Neutral
-- **Smoke Ink** (`glass-text-dark`, `-secondary-dark` 92 %, `-tertiary-dark` 85 %): title, then artist, then times, volume and source on dark glass.
+- **Smoke Ink** (`glass-text-dark`, `-secondary-dark` 92 %, `-tertiary-dark` 90 %): title, then artist, then times, volume and source on dark glass.
 - **Milk Ink** (`glass-text-light` 95 %, `-secondary-light` 78 %, `-tertiary-light` 65 %): the same three roles on light glass.
 - **Hover / Pressed Disc** (`glass-hover-*`, `glass-pressed-*`): the only fill a glass button ever shows. The art placeholder reuses the hover value.
 - **Outer Line** (`glass-outer-line-*`): a 1 DIP edge that separates the card from bright content behind it.
@@ -171,9 +171,9 @@ The panel is achromatic glass with one borrowed hue, the album's.
 Depth comes from the glass layers and one coloured glow. Nothing uses a structural drop shadow.
 
 ### Glass stack (bottom to top, all radius 28 except the rim)
-1. **Backdrop:** thin `DesktopAcrylicController`, pinned to its active look (`IsInputActive = true`) because the panel never takes focus. Dark: tint `acrylic-tint-dark`, tint opacity 0.62, luminosity 0.85. Light: tint `acrylic-tint-light`, tint opacity 0.30, luminosity 0.70. The fallback colour is the theme's solid plate.
+1. **Backdrop:** thin `DesktopAcrylicController`, pinned to its active look (`IsInputActive = true`) because the panel never takes focus. Dark: tint `acrylic-tint-dark`, tint opacity 0.45, luminosity 0.66. Light: tint `acrylic-tint-light`, tint opacity 0.24, luminosity 0.64. These are clearer than the first build (0.62 / 0.85 dark), at the owner's request: more of the desktop shows through. The fallback colour is the theme's solid plate.
 2. **Solid plate:** `solid-plate-*`, shown only in High Contrast or when Windows transparency effects are off.
-3. **Wash A / Wash B:** a radial gradient, centre and origin (0.5, 0.4), radius 0.95 × 0.6. Stops are album colour at alpha 80 (0), 40 (0.6) and 00 (1). Layer opacity is 0.75 with art and 0.35 without. The two layers cross-fade on track change.
+3. **Wash A / Wash B:** a radial gradient, centre and origin (0.5, 0.4), radius 0.95 × 0.6. Stops are album colour at alpha 80 (0), 40 (0.6) and 00 (1). Layer opacity is 0.6 with art and 0.3 without. The two layers cross-fade on track change.
 4. **Specular band:** a vertical gradient of white at alpha 24 (0), 08 (0.12) and 00 (0.3).
 5. **Outer line:** 1 DIP, `glass-outer-line-*`.
 6. **Rim of light:** 1.25 DIP, inset 1, radius 27. A diagonal gradient (top-left to bottom-right) of white at alpha A6 (0), 26 (0.28) and 0D (0.62), then warm white #FFF4E6 at alpha 4D (1).
@@ -216,22 +216,25 @@ Depth comes from the glass layers and one coloured glow. Nothing uses a structur
 - **High Contrast:** system ButtonFace fill, ButtonText glyph and 1 DIP ButtonText rim (the white rim is dropped), no sheen, and a 2 DIP Highlight ring on hover and press.
 - **Behaviour:** the glyph flips the moment the orb is clicked and reverts if the session rejects the command.
 
-### Live Spectrum (halo around the cover)
+### Live Spectrum (wave around the cover)
 *The music made visible: soft light breathing out of the record.*
-- **Form:** 112 beams around the art's whole outline, pushed out 3 DIP from its edge and spaced evenly by arc length. Each beam stands on the outward normal, so through the 18 DIP corners the beams fan a quarter turn and the halo follows the rounded edges without a seam. A beam is 4 DIP wide with round ends and 0 to 17 DIP long: a silent band shows nothing, so there is never a ring of studs at rest. The title block sits 24 DIP below the art, clear of the halo.
-- **Layout of the spectrum:** mirrored. Lows are at the top centre and highs at the bottom centre, with both sides identical. Between bands the level is cosine-interpolated, so the halo moves as one continuous wave.
-- **Softness:** the beams are drawn off-screen into a live VisualSurface. That picture masks a centred DropShadow (blur radius 16 DIP, in the beam colour), which is the glow. The same picture is shown on top at 30 % opacity as a faint core. What reads is light, not spikes. No text sits under the halo.
-- **Colour:** the album ink (the Deepen-and-Lift Rule: lifted on dark glass, deepened on light). Each beam is full colour at its foot, clear at its tip. The glow is the same colour.
+- **Form:** one continuous closed line around the art's outline. At rest it lies 4 DIP out from the edge as a thin rim. With the music it swells outward by up to 16 DIP (20 DIP from the art), along the outward normal, so through the 18 DIP corners it bends smoothly with no seam. The title block sits 24 DIP below the art, clear of the wave.
+- **Layout of the spectrum:** mirrored. Lows are at the top centre and highs at the bottom centre, with both sides identical. Each frame, neighbouring bands are blended (three passes of a 1-2-1 kernel), and each of the 256 points cosine-interpolates its two bands. The result is broad, flowing swells, not ripples.
+- **Softness:** no crisp outline.
+  - A 6 DIP copy of the line, drawn off-screen into a live VisualSurface, masks a centred DropShadow in the line colour: blur radius 16 DIP, no offset. That shadow is the glow.
+  - On top sits only a 1.5 DIP thread at 35 % opacity, with flat joints so it never beads.
+- **Colour:** the album ink (the Deepen-and-Lift Rule: lifted on dark glass, deepened on light) for both the thread and the glow.
+- **Drawing:** the line is a polyline of 256 short CompositionLineGeometry segments, with no Win2D. Each point's position is a composition expression over a property set of the 30 band levels. A frame therefore writes 30 numbers on the UI thread, and the compositor moves the line.
 - **Signal:** WASAPI loopback, read-only, of the playing app alone (process loopback on the session's process tree, for example Spotify). If that app yields no sound for 2 s, the whole default output is used. The analysis is a 2048-point FFT with a Hann window, 30 log bands from 45 Hz to 14 kHz, and a +3 dB/octave tilt.
 - **Level of a band:** 0.6 × shape + 0.7 × punch, clamped to 1.
   - *Shape* is the band against a running peak that relaxes at 9 dB/s, over a 30 dB floor, squared.
   - *Punch* is how far the band just rose above its own one-second average, at full strength for 10 dB.
-  - A held note settles to about 0.6, while a kick or snare lifts its bars to the top.
+  - A held note settles to about 0.6, while a kick or snare swells the wave.
   - After silence, music blooms in from full punch.
-  - Levels below −40 dBFS are never boosted to full height.
-- **Motion:** each beam rises with a 40 ms time constant and falls with a 250 ms one, on real elapsed time and capped at about 60 fps. The whole halo fades in over 250 ms and out over 180 ms (ease-out 0.23, 1, 0.32, 1).
+  - Levels below −40 dBFS are never boosted.
+- **Motion:** each band rises with a 40 ms time constant and falls with a 250 ms one, on real elapsed time and capped at about 60 fps. The whole wave fades in over 250 ms and out over 180 ms (ease-out 0.23, 1, 0.32, 1).
 - **When it runs:** only while the panel is shown, the music is playing, Windows animations are on and High Contrast is off. Otherwise the audio client is closed and the frame callback unhooked, so it costs nothing while hidden. With animations off it is absent, not frozen.
-- **Cost:** measured with Spotify playing, about 1.3–1.6 % of total CPU (16 logical cores), with the blur done on the GPU.
+- **Cost:** measured with music playing, about 1.5–2 % of total CPU (16 logical cores), with the blur on the GPU.
 
 ### Hairline Sliders (progress, volume)
 - **Track:** 3 DIP, `slider-track-*` (hover uses `slider-track-hover-*`).
@@ -252,7 +255,7 @@ Depth comes from the glass layers and one coloured glow. Nothing uses a structur
 - **Windows "Animation effects" off:** no spring and no dip; the card snaps into place and the wash appears at once.
 
 ### Accessibility
-- **Contrast:** the floor is 4.5:1 for every text run. In the dark theme, text was measured at about 9:1 over a white window. The light theme and High Contrast were not measured or captured.
+- **Contrast:** the floor is 4.5:1 for every text run. In the dark theme, over a pure white window (the worst case), the brightest glass behind text measured #676769: about 5.6:1 for full ink, 5.1:1 for secondary and 4.9:1 for tertiary. The light theme and High Contrast were not measured or captured.
 - **UIA names** are in Italian, and stateful names update live ("Pausa" / "Riproduci" / "Apri Spotify", "Riattiva audio", "Sblocca il pannello", "...: attiva").
 - **Decorative elements** (art image, placeholder glyph) are `AccessibilityView="Raw"`. The glass layers are not hit-testable.
 

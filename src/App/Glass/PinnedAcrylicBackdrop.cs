@@ -47,8 +47,8 @@ public sealed partial class PinnedAcrylicBackdrop : SystemBackdrop
         if (_controller is not { } c) return;
         c.TintColor = _dark ? Color.FromArgb(255, 16, 16, 20) : Color.FromArgb(255, 250, 250, 252);
         // Dark values measured against a white window behind the panel: every text run must hold 4.5:1.
-        c.TintOpacity = _dark ? 0.62f : 0.30f;
-        c.LuminosityOpacity = _dark ? 0.85f : 0.70f;
+        c.TintOpacity = _dark ? 0.45f : 0.24f;
+        c.LuminosityOpacity = _dark ? 0.66f : 0.64f;
         c.FallbackColor = _dark ? Color.FromArgb(255, 32, 32, 36) : Color.FromArgb(255, 238, 238, 242);
     }
 }

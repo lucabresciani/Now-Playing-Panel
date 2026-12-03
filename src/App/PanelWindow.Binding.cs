@@ -200,7 +200,7 @@ public sealed partial class PanelWindow
         var outgoing = incoming == WashA ? WashB : WashA;
         incoming.Background = WashBrush(color);
         outgoing.Opacity = 0;
-        _washTarget = hasArt ? 0.75 : 0.35;
+        _washTarget = hasArt ? 0.6 : 0.3;
         _activeWash = incoming;
         incoming.Opacity = IsShown ? _washTarget : 0;
 
