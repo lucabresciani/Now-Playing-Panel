@@ -23,4 +23,9 @@ FIRST VIEWPORT: a 360×600 DIP card, radius 28, vertically centred on the work a
 - the utility row has shuffle, repeat, heart, and the lock at the far right.
 FORM: pinned by the brief (Apple Liquid Glass, user-specified); no concept-seed roll; Operate mode; code-led. Seed key: pinned-by-brief.
 Signature interaction: the panel materialises from the edge. The glass slides in on a critically damped spring while its colour wash blooms in, and the motion can be interrupted mid-flight. On a track change the wash cross-fades to the new album's colour.
+ADAPTATIONS (accepted at finish review, 2026-12-03):
+- The card is 360×624, not 600. The six rows at contract sizes need about 608 DIP, and the spare space sits above the bottom-pinned utility row. `PanelWindow.xaml` Card Height and `PanelWindow.CardHeight` must stay equal.
+- The utility row also carries the source label ("Spotify", or the app that is playing) to the left of the lock.
+- Dark glass uses tint 0.62 and luminosity 0.85, which is smokier than "low tint". This was measured over a white window: text holds about 9:1, with enough cushion for bright album washes.
+- The artist line is 92 % opacity rather than 72 %, for legibility on the glass.
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
