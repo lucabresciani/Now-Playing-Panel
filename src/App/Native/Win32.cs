@@ -125,6 +125,24 @@ internal static partial class Win32
         return n > 0 ? new string(buffer, 0, n) : null;
     }
 
+    [StructLayout(LayoutKind.Sequential)]
+    private struct HIGHCONTRAST { public int cbSize; public uint dwFlags; public nint lpszDefaultScheme; }
+
+    [LibraryImport("user32.dll", EntryPoint = "SystemParametersInfoW")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool SystemParametersInfo(uint action, uint param, ref HIGHCONTRAST value, uint winIni);
+
+    /// <summary>
+    /// Windows high contrast. WinRT AccessibilitySettings is not activatable in an unpackaged app
+    /// (CLASS_E_CLASSNOTAVAILABLE), so ask user32 directly.
+    /// </summary>
+    public static bool IsHighContrastOn()
+    {
+        const uint SPI_GETHIGHCONTRAST = 0x0042, HCF_HIGHCONTRASTON = 0x1;
+        var hc = new HIGHCONTRAST { cbSize = Marshal.SizeOf<HIGHCONTRAST>() };
+        return SystemParametersInfo(SPI_GETHIGHCONTRAST, (uint)hc.cbSize, ref hc, 0) && (hc.dwFlags & HCF_HIGHCONTRASTON) != 0;
+    }
+
     public static bool IsKeyDown(int vk) => (GetAsyncKeyState(vk) & 0x8000) != 0;
 
     public static bool AnyMouseButtonDown() =>

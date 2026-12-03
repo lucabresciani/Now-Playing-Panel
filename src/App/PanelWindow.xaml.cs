@@ -59,12 +59,10 @@ public sealed partial class PanelWindow : Window
         ApplyTheme();
         _uiSettings.ColorValuesChanged += (_, _) => DispatcherQueue.TryEnqueue(ApplyTheme);
         _uiSettings.AdvancedEffectsEnabledChanged += (_, _) => DispatcherQueue.TryEnqueue(ApplyTheme);
-        _accessibility.HighContrastChanged += (_, _) => DispatcherQueue.TryEnqueue(ApplyTheme);
+        // Toggling high contrast also raises ColorValuesChanged, so ApplyTheme covers it.
     }
 
-    private readonly AccessibilitySettings _accessibility = new();
-
-    private bool IsHighContrast => _accessibility.HighContrast;
+    private static bool IsHighContrast => IsHighContrastOn();
 
     /// <summary>
     /// Follows the Windows light/dark setting live, for both the XAML brushes and the glass.
