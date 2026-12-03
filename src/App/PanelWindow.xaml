@@ -225,7 +225,7 @@
 
                 <!-- Cover art: a tinted shadow underneath, the live spectrum haloing it (composition, drawn in code),
                      then the art (or a quiet placeholder). -->
-                <Grid Grid.Row="0" Width="304" Height="304">
+                <Grid x:Name="ArtStage" Grid.Row="0" Width="304" Height="304">
                     <Grid x:Name="ArtShadowHost" />
                     <Grid x:Name="SpectrumHost" IsHitTestVisible="False" AutomationProperties.AccessibilityView="Raw" />
                     <Border x:Name="ArtFrame" CornerRadius="18" Background="{ThemeResource ArtPlaceholderFill}">
@@ -237,7 +237,7 @@
                     </Border>
                 </Grid>
 
-                <!-- Title / artist. The top margin clears the spectrum halo (it reaches 20 DIP below the art). -->
+                <!-- Title / artist. While music plays the art shrinks to 80 % and the spectrum fills the space it leaves. -->
                 <StackPanel Grid.Row="1" Margin="0,24,0,0" Spacing="1">
                     <TextBlock x:Name="TitleText" Text="Niente in riproduzione" FontSize="20" FontWeight="SemiBold"
                                CharacterSpacing="-10" TextTrimming="CharacterEllipsis" MaxLines="1"

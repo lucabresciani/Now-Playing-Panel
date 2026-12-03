@@ -216,25 +216,25 @@ Depth comes from the glass layers and one coloured glow. Nothing uses a structur
 - **High Contrast:** system ButtonFace fill, ButtonText glyph and 1 DIP ButtonText rim (the white rim is dropped), no sheen, and a 2 DIP Highlight ring on hover and press.
 - **Behaviour:** the glyph flips the moment the orb is clicked and reverts if the session rejects the command.
 
-### Live Spectrum (wave around the cover)
-*The music made visible: soft light breathing out of the record.*
-- **Form:** one continuous closed line around the art's outline. At rest it lies 4 DIP out from the edge as a thin rim. With the music it swells outward by up to 16 DIP (20 DIP from the art), along the outward normal, so through the 18 DIP corners it bends smoothly with no seam. The title block sits 24 DIP below the art, clear of the wave.
-- **Layout of the spectrum:** mirrored. Lows are at the top centre and highs at the bottom centre, with both sides identical. Each frame, neighbouring bands are blended (three passes of a 1-2-1 kernel), and each of the 256 points cosine-interpolates its two bands. The result is broad, flowing swells, not ripples.
-- **Softness:** no crisp outline.
-  - A 6 DIP copy of the line, drawn off-screen into a live VisualSurface, masks a centred DropShadow in the line colour: blur radius 16 DIP, no offset. That shadow is the glow.
-  - On top sits only a 1.5 DIP thread at 35 % opacity, with flat joints so it never beads.
-- **Colour:** the album ink (the Deepen-and-Lift Rule: lifted on dark glass, deepened on light) for both the thread and the glow.
-- **Drawing:** the line is a polyline of 256 short CompositionLineGeometry segments, with no Win2D. Each point's position is a composition expression over a property set of the 30 band levels. A frame therefore writes 30 numbers on the UI thread, and the compositor moves the line.
-- **Signal:** WASAPI loopback, read-only, of the playing app alone (process loopback on the session's process tree, for example Spotify). If that app yields no sound for 2 s, the whole default output is used. The analysis is a 2048-point FFT with a Hann window, 30 log bands from 45 Hz to 14 kHz, and a +3 dB/octave tilt.
-- **Level of a band:** 0.6 × shape + 0.7 × punch, clamped to 1.
-  - *Shape* is the band against a running peak that relaxes at 9 dB/s, over a 30 dB floor, squared.
-  - *Punch* is how far the band just rose above its own one-second average, at full strength for 10 dB.
-  - A held note settles to about 0.6, while a kick or snare swells the wave.
-  - After silence, music blooms in from full punch.
-  - Levels below −40 dBFS are never boosted.
-- **Motion:** each band rises with a 40 ms time constant and falls with a 250 ms one, on real elapsed time and capped at about 60 fps. The whole wave fades in over 250 ms and out over 180 ms (ease-out 0.23, 1, 0.32, 1).
-- **When it runs:** only while the panel is shown, the music is playing, Windows animations are on and High Contrast is off. Otherwise the audio client is closed and the frame callback unhooked, so it costs nothing while hidden. With animations off it is absent, not frozen.
-- **Cost:** measured with music playing, about 1.5–2 % of total CPU (16 logical cores), with the blur on the GPU.
+### Live Spectrum (layered waves around the cover)
+*The music made visible, loud: stacked waves of colour breathing out of the record. The owner's reference is the big layered visualizers of the trap/EDM channels.*
+- **The cover steps back:** while the waves run, the art and its shadow ease to 80 % (450 ms, ease-out) and return to full size when the music stops. On every kick they grow a further 5 % × bass², where bass is the loudest of the four lowest bands.
+- **Form:** four solid waves around the art's outline, stacked from back to front, riding the scaled art's edge.
+  - At silence each shows a thin rim (4, 3, 2 and 1.5 DIP).
+  - At full level the front wave reaches 34 DIP. The waves behind reach 4, 10 and 16 % further, so their colours always border the front one.
+  - Each wave behind trails the one in front by 3 frames (about 50 ms), so colours flash out at the edges as the music moves.
+- **Drawing:** a wave is 240 overlapping round-ended bars, 9 DIP wide, on the outward normal; together they read as one filled shape. The bars start 8 DIP under the art so the fill meets its edge. Each corner gets a 70 DIP share of the bars, far more than its arc length, so the 90° fan stays solid. Lengths and positions are composition expressions over property sets (one per wave for the 30 band levels, one for the art's scale), so a frame writes a few numbers on the UI thread and the compositor shapes everything. No Win2D.
+- **Layout of the spectrum:** mirrored. Lows are at the top centre and highs at the bottom centre, with both sides identical. Neighbouring bands are blended (two passes of a 1-2-1 kernel) and cosine-interpolated between bars.
+- **Palette (back to front):**
+  - Colourful cover, dark theme: the album hue −40° (value 0.62), +35° (0.85), the hue itself (0.98), each at saturation ≥ 0.7; then white at 95 % in front.
+  - Light theme: softer tints behind and the deepened album ink in front.
+  - Grey covers: a ladder of greys.
+- **Signal and levels:** unchanged.
+  - WASAPI loopback of the playing app, falling back to the whole output; a 2048-point FFT into 30 log bands, 45 Hz to 14 kHz, with a +3 dB/octave tilt.
+  - A band's level is 0.6 × shape (against a peak relaxing at 9 dB/s, over a 30 dB floor, squared) + 0.7 × punch (rise over its own one-second average, full at 10 dB).
+  - The smoother uses a 40 ms attack and a 250 ms release, capped at about 60 fps.
+- **When it runs:** only while the panel is shown, the music is playing, Windows animations are on and High Contrast is off. Otherwise the audio client is closed, the frame callback is unhooked and the art is at full size. With animations off it is absent, not frozen.
+- **Cost:** with music playing, about 2.5–3 % of total CPU (16 logical cores).
 
 ### Hairline Sliders (progress, volume)
 - **Track:** 3 DIP, `slider-track-*` (hover uses `slider-track-hover-*`).
