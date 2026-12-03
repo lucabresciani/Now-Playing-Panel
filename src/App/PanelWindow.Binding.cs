@@ -74,15 +74,6 @@ public sealed partial class PanelWindow
             wash.OpacityTransition = new ScalarTransition { Duration = TimeSpan.FromMilliseconds(700) };
         CreateArtShadow();
         ApplyMedia(null);
-        // DEBUG-INPUT (temporary)
-        PlayButton.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler((_, e) => Log.Info($"DBG pressed {e.Pointer.PointerDeviceType}")), true);
-        PlayButton.AddHandler(UIElement.PointerReleasedEvent, new PointerEventHandler((_, _) => Log.Info("DBG released")), true);
-        PlayButton.AddHandler(UIElement.PointerCaptureLostEvent, new PointerEventHandler((_, _) => Log.Info("DBG capture lost")), true);
-        PlayButton.AddHandler(UIElement.PointerCanceledEvent, new PointerEventHandler((_, _) => Log.Info("DBG canceled")), true);
-        PlayButton.Click += (_, _) => Log.Info("DBG click");
-        LockButton.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler((_, _) => Log.Info("DBG lock pressed")), true);
-        LockButton.AddHandler(UIElement.PointerCanceledEvent, new PointerEventHandler((_, _) => Log.Info("DBG lock canceled")), true);
-        LockButton.Click += (_, _) => Log.Info("DBG lock click");
     }
 
     public void Attach(MediaService media, VolumeService volume)
