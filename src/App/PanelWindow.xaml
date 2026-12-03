@@ -11,7 +11,7 @@
         <winex:TransparentTintBackdrop />
     </Window.SystemBackdrop>
 
-    <Grid x:Name="Root" Background="Transparent">
+    <Grid x:Name="Root" Background="Transparent" PointerWheelChanged="OnWheel">
         <Grid.Resources>
             <ResourceDictionary>
                 <ResourceDictionary.ThemeDictionaries>
@@ -136,16 +136,9 @@
                 </SystemBackdropElement.SystemBackdrop>
             </SystemBackdropElement>
 
-            <!-- 2. Colour of the music bleeding through the glass. -->
-            <Border x:Name="Wash" CornerRadius="28" Opacity="0.55">
-                <Border.Background>
-                    <RadialGradientBrush x:Name="WashBrush" Center="0.5,0.3" GradientOrigin="0.5,0.3" RadiusX="0.9" RadiusY="0.75">
-                        <GradientStop x:Name="WashStop0" Color="#B04A6CF0" Offset="0" />
-                        <GradientStop x:Name="WashStop1" Color="#404A6CF0" Offset="0.6" />
-                        <GradientStop Color="#004A6CF0" Offset="1" />
-                    </RadialGradientBrush>
-                </Border.Background>
-            </Border>
+            <!-- 2. Colour of the music bleeding through the glass: two layers cross-fade on track change. -->
+            <Border x:Name="WashA" CornerRadius="28" Opacity="0" IsHitTestVisible="False" />
+            <Border x:Name="WashB" CornerRadius="28" Opacity="0" IsHitTestVisible="False" />
 
             <!-- 3. Specular band: light caught by the top of the glass. -->
             <Border CornerRadius="28" IsHitTestVisible="False">
@@ -194,16 +187,17 @@
                             AutomationProperties.Name="Blocca il pannello" />
                 </Grid>
 
-                <!-- Cover art -->
-                <Border x:Name="ArtFrame" Grid.Row="1" Width="312" Height="312" Margin="0,12,0,0" CornerRadius="18">
-                    <Border.Background>
-                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                            <GradientStop Color="#FF3B4FD8" Offset="0" />
-                            <GradientStop Color="#FFB03FB0" Offset="1" />
-                        </LinearGradientBrush>
-                    </Border.Background>
-                    <Image x:Name="ArtImage" Stretch="UniformToFill" />
-                </Border>
+                <!-- Cover art: a tinted shadow underneath, then the art (or a quiet placeholder). -->
+                <Grid Grid.Row="1" Width="312" Height="312" Margin="0,12,0,0">
+                    <Grid x:Name="ArtShadowHost" />
+                    <Border x:Name="ArtFrame" CornerRadius="18" Background="{ThemeResource GlassHover}">
+                        <Grid>
+                            <FontIcon x:Name="ArtPlaceholder" FontFamily="{StaticResource Icons}" Glyph="&#xEC4F;" FontSize="72"
+                                      Foreground="{ThemeResource GlassTextTertiary}" />
+                            <Image x:Name="ArtImage" Stretch="UniformToFill" />
+                        </Grid>
+                    </Border>
+                </Grid>
 
                 <!-- Title / artist / like -->
                 <Grid Grid.Row="2" Margin="0,18,0,0" ColumnSpacing="8">
@@ -212,14 +206,14 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Spacing="1">
-                        <TextBlock x:Name="TitleText" Text="Titolo del brano" FontSize="20" FontWeight="SemiBold"
+                        <TextBlock x:Name="TitleText" Text="Niente in riproduzione" FontSize="20" FontWeight="SemiBold"
                                    CharacterSpacing="-10" TextTrimming="CharacterEllipsis" MaxLines="1"
                                    Foreground="{ThemeResource GlassText}" />
-                        <TextBlock x:Name="ArtistText" Text="Artista" FontSize="14" FontWeight="Medium"
+                        <TextBlock x:Name="ArtistText" Text="Apri Spotify per iniziare" FontSize="14" FontWeight="Medium"
                                    TextTrimming="CharacterEllipsis" MaxLines="1"
                                    Foreground="{ThemeResource GlassTextSecondary}" />
                     </StackPanel>
-                    <Button x:Name="LikeButton" Grid.Column="1" Style="{StaticResource SmallGlassIconButton}" VerticalAlignment="Center"
+                    <Button x:Name="LikeButton" Grid.Column="1" Visibility="Collapsed" Style="{StaticResource SmallGlassIconButton}" VerticalAlignment="Center"
                             Margin="0,0,-6,0" Content="&#xEB51;" ToolTipService.ToolTip="Mi piace" AutomationProperties.Name="Mi piace" />
                 </Grid>
 
@@ -229,11 +223,11 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <Slider x:Name="ProgressSlider" Minimum="0" Maximum="1000" Value="380" IsThumbToolTipEnabled="False"
+                    <Slider x:Name="ProgressSlider" Minimum="0" Maximum="1000" Value="0" StepFrequency="1" IsThumbToolTipEnabled="False"
                             AutomationProperties.Name="Avanzamento del brano" />
-                    <TextBlock x:Name="ElapsedText" Grid.Row="1" Text="1:24" FontSize="11" FontWeight="Medium"
+                    <TextBlock x:Name="ElapsedText" Grid.Row="1" Text="0:00" FontSize="11" FontWeight="Medium"
                                Foreground="{ThemeResource GlassTextTertiary}" />
-                    <TextBlock x:Name="RemainingText" Grid.Row="1" Text="-2:16" FontSize="11" FontWeight="Medium" HorizontalAlignment="Right"
+                    <TextBlock x:Name="RemainingText" Grid.Row="1" Text="0:00" FontSize="11" FontWeight="Medium" HorizontalAlignment="Right"
                                Foreground="{ThemeResource GlassTextTertiary}" />
                 </Grid>
 
@@ -288,7 +282,7 @@
                                 </Grid>
                             </ControlTemplate>
                         </Button.Template>
-                        <FontIcon x:Name="PlayGlyph" FontFamily="{StaticResource Icons}" Glyph="&#xE769;" FontSize="24" Foreground="#FF101014" />
+                        <FontIcon x:Name="PlayGlyph" FontFamily="{StaticResource Icons}" Glyph="&#xE768;" FontSize="24" Foreground="#FF101014" Margin="2,0,0,0" />
                     </Button>
                     <Button x:Name="NextButton" Grid.Column="3" Style="{StaticResource GlassIconButton}" Width="48" Height="48" FontSize="20"
                             Content="&#xE893;" ToolTipService.ToolTip="Brano successivo" AutomationProperties.Name="Brano successivo" />
@@ -305,9 +299,9 @@
                     </Grid.ColumnDefinitions>
                     <Button x:Name="MuteButton" Style="{StaticResource SmallGlassIconButton}" Margin="-6,0,0,0" Content="&#xE993;"
                             ToolTipService.ToolTip="Disattiva audio" AutomationProperties.Name="Disattiva audio" />
-                    <Slider x:Name="VolumeSlider" Grid.Column="1" Minimum="0" Maximum="100" Value="62" VerticalAlignment="Center"
+                    <Slider x:Name="VolumeSlider" Grid.Column="1" Minimum="0" Maximum="100" Value="0" StepFrequency="1" VerticalAlignment="Center"
                             IsThumbToolTipEnabled="False" AutomationProperties.Name="Volume di sistema" />
-                    <TextBlock x:Name="VolumeText" Grid.Column="2" Text="62" Width="24" TextAlignment="Right" VerticalAlignment="Center"
+                    <TextBlock x:Name="VolumeText" Grid.Column="2" Text="" Width="24" TextAlignment="Right" VerticalAlignment="Center"
                                FontSize="11" FontWeight="Medium" Foreground="{ThemeResource GlassTextTertiary}" />
                 </Grid>
             </Grid>

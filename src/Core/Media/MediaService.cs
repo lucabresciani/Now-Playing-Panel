@@ -69,6 +69,17 @@ public sealed class MediaService : IAsyncDisposable
     public Task<bool> SeekAsync(TimeSpan position) =>
         TryAsync("seek", s => s.TryChangePlaybackPositionAsync(Math.Max(0, position.Ticks)).AsTask());
 
+    public Task<bool> ToggleShuffleAsync() =>
+        TryAsync("shuffle", s => s.TryChangeShuffleActiveAsync(!(_current?.Shuffle ?? false)).AsTask());
+
+    /// <summary>Off → whole list → single track → off, like Spotify's own button.</summary>
+    public Task<bool> CycleRepeatAsync() => TryAsync("repeat", s => s.TryChangeAutoRepeatModeAsync(_current?.Repeat switch
+    {
+        RepeatMode.List => Windows.Media.MediaPlaybackAutoRepeatMode.Track,
+        RepeatMode.Track => Windows.Media.MediaPlaybackAutoRepeatMode.None,
+        _ => Windows.Media.MediaPlaybackAutoRepeatMode.List,
+    }).AsTask());
+
     public async Task LaunchSpotifyAsync()
     {
         try
@@ -288,7 +299,17 @@ public sealed class MediaService : IAsyncDisposable
                 CanPlayPause: controls is not null && (controls.IsPlayPauseToggleEnabled || controls.IsPlayEnabled || controls.IsPauseEnabled),
                 CanNext: controls?.IsNextEnabled ?? false,
                 CanPrevious: controls?.IsPreviousEnabled ?? false,
-                CanSeek: controls?.IsPlaybackPositionEnabled ?? false);
+                CanSeek: controls?.IsPlaybackPositionEnabled ?? false,
+                Shuffle: playback?.IsShuffleActive,
+                Repeat: playback?.AutoRepeatMode switch
+                {
+                    Windows.Media.MediaPlaybackAutoRepeatMode.Track => RepeatMode.Track,
+                    Windows.Media.MediaPlaybackAutoRepeatMode.List => RepeatMode.List,
+                    Windows.Media.MediaPlaybackAutoRepeatMode.None => RepeatMode.None,
+                    _ => null,
+                },
+                CanShuffle: controls?.IsShuffleEnabled ?? false,
+                CanRepeat: controls?.IsRepeatEnabled ?? false);
             next = StabilizeStamp(next, _current, DateTimeOffset.Now);
         }
         Commit(next);

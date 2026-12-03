@@ -1,9 +1,10 @@
 using System.Numerics;
+using CoolMediaPlayer.Core.Edge;
 using CoolMediaPlayer.Native;
 using Microsoft.UI.Composition;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Media.Animation;
+using Microsoft.UI.Xaml.Media;
 using Windows.Graphics;
 using Windows.UI.ViewManagement;
 using static CoolMediaPlayer.Native.Win32;
@@ -11,9 +12,9 @@ using static CoolMediaPlayer.Native.Win32;
 namespace CoolMediaPlayer;
 
 /// <summary>
-/// The edge panel. The OS window never moves while shown: it is parked against the right
-/// edge of the work area and the card inside it slides in and out on a spring, so the
-/// screen edge itself clips the glass as it emerges.
+/// The edge panel window. The OS window never moves while shown: it is parked against the right
+/// edge of the work area and the card inside it slides in and out on a spring, so the screen edge
+/// itself clips the glass as it emerges. Data binding lives in PanelWindow.Binding.cs.
 /// </summary>
 public sealed partial class PanelWindow : Window
 {
@@ -24,10 +25,15 @@ public sealed partial class PanelWindow : Window
     private readonly UISettings _uiSettings = new();
     private int _transition; // bumps on every show/hide so stale completions are ignored
 
+    /// <summary>True from the moment a show starts until a hide starts.</summary>
     public bool IsShown { get; private set; }
 
-    /// <summary>Screen rectangle (physical pixels) the panel occupies when shown.</summary>
-    public RectInt32 ScreenBounds { get; private set; }
+    public nint Hwnd { get; }
+
+    /// <summary>The card's rectangle on screen (physical pixels) once settled.</summary>
+    public PixelRect CardScreenRect { get; private set; }
+
+    public event Action<bool>? ShownChanged;
 
     public PanelWindow()
     {
@@ -41,11 +47,14 @@ public sealed partial class PanelWindow : Window
         }
         AppWindow.IsShownInSwitchers = false;
 
-        _hwnd = new PanelHwnd(WinRT.Interop.WindowNative.GetWindowHandle(this));
-        _compositor = Microsoft.UI.Xaml.Media.CompositionTarget.GetCompositorForCurrentThread();
+        Hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
+        _hwnd = new PanelHwnd(Hwnd);
+        _compositor = CompositionTarget.GetCompositorForCurrentThread();
         Card.Translation = Offscreen;
         Card.Opacity = 0;
         Card.OpacityTransition = new ScalarTransition { Duration = TimeSpan.FromMilliseconds(200) };
+
+        InitializeBinding();
     }
 
     private static Vector3 Offscreen => new((float)(CardWidth + EdgeGap + 8), 0, 0);
@@ -64,13 +73,14 @@ public sealed partial class PanelWindow : Window
         }
         _hwnd.BringToTop();
         Card.Opacity = 1;
+        ShownChanged?.Invoke(true);
 
         if (!_uiSettings.AnimationsEnabled)
         {
             Card.Translation = Vector3.Zero;
             return;
         }
-        // Sheet spring, starting from wherever the card is now (interruptible), no cartoon bounce.
+        // Sheet spring, starting from wherever the card is now (so it is interruptible), no cartoon bounce.
         Card.StartAnimation(CreateSpring(Vector3.Zero, damping: 0.86f, periodMs: 55));
     }
 
@@ -79,6 +89,7 @@ public sealed partial class PanelWindow : Window
         if (!IsShown) return;
         IsShown = false;
         int token = ++_transition;
+        ShownChanged?.Invoke(false);
 
         if (_uiSettings.AnimationsEnabled)
             Card.StartAnimation(CreateSpring(Offscreen, damping: 1f, periodMs: 40)); // leaves the way it came
@@ -110,16 +121,19 @@ public sealed partial class PanelWindow : Window
     {
         GetCursorPos(out var cursor);
         var info = new MONITORINFO { cbSize = System.Runtime.InteropServices.Marshal.SizeOf<MONITORINFO>() };
-        GetMonitorInfo(MonitorFromPoint(cursor, MONITOR_DEFAULTTONEAREST), ref info);
+        var monitor = MonitorFromPoint(cursor, MONITOR_DEFAULTTONEAREST);
+        GetMonitorInfo(monitor, ref info);
+        GetDpiForMonitor(monitor, 0, out uint dpi, out _);
 
-        double scale = _hwnd.Dpi / 96.0;
+        double scale = (dpi > 0 ? dpi : 96) / 96.0;
         int w = (int)Math.Ceiling((Margin + CardWidth + EdgeGap) * scale);
         int h = (int)Math.Ceiling((Margin * 2 + CardHeight) * scale);
         var work = info.rcWork;
         int x = work.Right - w;
         int y = work.Top + Math.Max(0, (work.Bottom - work.Top - h) / 2);
 
-        ScreenBounds = new RectInt32(x, y, w, h);
-        AppWindow.MoveAndResize(ScreenBounds);
+        AppWindow.MoveAndResize(new RectInt32(x, y, w, h));
+        int m = (int)Math.Round(Margin * scale);
+        CardScreenRect = new PixelRect(x + m, y + m, x + m + (int)Math.Round(CardWidth * scale), y + m + (int)Math.Round(CardHeight * scale));
     }
 }

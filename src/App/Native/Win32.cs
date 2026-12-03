@@ -97,6 +97,30 @@ internal static partial class Win32
     [DllImport("comctl32.dll")]
     public static extern nint DefSubclassProc(nint hWnd, uint uMsg, nint wParam, nint lParam);
 
+    public const long WS_CAPTION = 0x00C00000L;
+    public const int DWMWA_EXTENDED_FRAME_BOUNDS = 9;
+
+    [LibraryImport("shell32.dll")]
+    public static partial int SHQueryUserNotificationState(out int state);
+
+    [LibraryImport("user32.dll", EntryPoint = "GetClassNameW", StringMarshalling = StringMarshalling.Utf16)]
+    public static partial int GetClassName(nint hWnd, [Out] char[] className, int maxCount);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool GetWindowRect(nint hWnd, out RECT rect);
+
+    [LibraryImport("dwmapi.dll")]
+    public static partial int DwmGetWindowAttribute(nint hwnd, int attr, out RECT value, int size);
+
+    public static string? ClassNameOf(nint hwnd)
+    {
+        if (hwnd == 0) return null;
+        var buffer = new char[256];
+        int n = GetClassName(hwnd, buffer, buffer.Length);
+        return n > 0 ? new string(buffer, 0, n) : null;
+    }
+
     public static bool IsKeyDown(int vk) => (GetAsyncKeyState(vk) & 0x8000) != 0;
 
     public static bool AnyMouseButtonDown() =>
