@@ -17,7 +17,9 @@ public static class Program
 
         // A test instance with its own data dir (CMP_DATA_DIR) must not redirect into the user's real instance.
         var key = Environment.GetEnvironmentVariable("CMP_DATA_DIR") is { Length: > 0 } dir
-            ? "CoolMediaPlayer.Test." + (uint)StringComparer.OrdinalIgnoreCase.GetHashCode(dir)
+            // A stable hash: string.GetHashCode is randomized per process, so two launches would never meet.
+            ? "CoolMediaPlayer.Test." + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+                System.Text.Encoding.UTF8.GetBytes(Path.GetFullPath(dir).TrimEnd('\\').ToUpperInvariant())))[..16]
             : "CoolMediaPlayer.Main";
         var main = AppInstance.FindOrRegisterForKey(key);
         if (!main.IsCurrent)

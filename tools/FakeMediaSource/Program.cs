@@ -1,4 +1,4 @@
-// Usage: FakeMediaSource [title] [artist] [hexColor1] [hexColor2] [--cycle=SECONDS]
+// Usage: FakeMediaSource [title] [artist] [hexColor1] [hexColor2] [--cycle=SECONDS] [--no-art]
 // Plays a silent loop through Windows.Media.Playback so it shows up as a real GSMTC session
 // (title, artist, cover, timeline, play/pause/next/prev). Runs until the process is killed.
 // --cycle=N changes title and cover every N seconds (soak test for track changes).
@@ -11,6 +11,7 @@ using Windows.Storage;
 using Windows.Storage.Streams;
 
 var cycleArg = args.FirstOrDefault(a => a.StartsWith("--cycle="));
+bool noArt = args.Contains("--no-art"); // a track without a cover, as some sources publish
 double cycleSeconds = cycleArg is null ? 0 : double.Parse(cycleArg["--cycle=".Length..], System.Globalization.CultureInfo.InvariantCulture);
 args = args.Where(a => !a.StartsWith("--")).ToArray();
 
@@ -49,7 +50,7 @@ props.Type = MediaPlaybackType.Music;
 props.MusicProperties.Title = title;
 props.MusicProperties.Artist = artist;
 props.MusicProperties.AlbumTitle = "Fake Album";
-props.Thumbnail = RandomAccessStreamReference.CreateFromFile(await StorageFile.GetFileFromPathAsync(cover));
+if (!noArt) props.Thumbnail = RandomAccessStreamReference.CreateFromFile(await StorageFile.GetFileFromPathAsync(cover));
 item.ApplyDisplayProperties(props);
 player.Source = item;
 

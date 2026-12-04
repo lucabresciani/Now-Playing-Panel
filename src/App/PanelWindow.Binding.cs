@@ -51,6 +51,7 @@ public sealed partial class PanelWindow
         _progressTimer.Interval = TimeSpan.FromMilliseconds(33);
         _progressTimer.Tick += (_, _) => UpdateProgress();
         ShownChanged += _ => UpdateProgressTimer();
+        ShownChanged += shown => { if (shown && _snap is { Thumbnail: null }) _media?.RecheckArt(); };
 
         WireSlider(ProgressSlider, dragging => _seekDragging = dragging, OnSeekReleased);
         ProgressSlider.ValueChanged += OnProgressChanged;

@@ -16,6 +16,9 @@ public sealed class MediaService : IAsyncDisposable
     private static readonly TimeSpan MediaDebounce = TimeSpan.FromMilliseconds(250);
     /// <summary>Upper bound for OS awaits made under the gate: a hung source app must not freeze the service.</summary>
     private static readonly TimeSpan OsTimeout = TimeSpan.FromSeconds(2);
+    /// <summary>A track that arrives without art is asked again after these pauses: some apps (Spotify) publish the
+    /// title first and the thumbnail later, and do not always announce it.</summary>
+    private static readonly TimeSpan[] ArtRetryDelays = [.. new[] { 0.5, 1, 2, 4, 8 }.Select(TimeSpan.FromSeconds)];
 
     /// <summary>Test hook (CMP_FOLLOW_ONLY): follow only sessions whose app id contains this text.</summary>
     private static readonly string? FollowOnly =
@@ -31,6 +34,8 @@ public sealed class MediaService : IAsyncDisposable
     private string _title = "", _artist = "", _album = "", _trackKey = "";
     private byte[]? _thumbnail;
     private CancellationTokenSource? _debounce;
+    private CancellationTokenSource? _artRetry;
+    private string _artMiss = ""; // why the current track has no art, for the log
     private volatile bool _disposed;
     private volatile MediaSnapshot? _current;
     private readonly Lock _raiseLock = new();
@@ -102,6 +107,7 @@ public sealed class MediaService : IAsyncDisposable
         if (_disposed) return;
         _disposed = true;
         Interlocked.Exchange(ref _debounce, null)?.Cancel();
+        Interlocked.Exchange(ref _artRetry, null)?.Cancel();
         await _gate.WaitAsync().ConfigureAwait(false);
         try
         {
@@ -204,6 +210,7 @@ public sealed class MediaService : IAsyncDisposable
     private void Bind(Session? session)
     {
         Interlocked.Exchange(ref _debounce, null)?.Cancel();
+        Interlocked.Exchange(ref _artRetry, null)?.Cancel();
         if (_session is { } old)
         {
             Swallow(() => old.MediaPropertiesChanged -= OnMediaPropertiesChanged);
@@ -243,14 +250,55 @@ public sealed class MediaService : IAsyncDisposable
         }
     }
 
-    private async Task LoadTrackAsync(Session session)
+    /// <summary>Re-reads the art of the current track if it has none (the panel calls this when it is shown).</summary>
+    public void RecheckArt() => _ = RunAsync("art recheck", async () =>
+    {
+        if (_session is not { } session || _thumbnail is not null) return;
+        await LoadTrackAsync(session, retryMissingArt: false).ConfigureAwait(false);
+        Publish();
+    });
+
+    private async Task LoadTrackAsync(Session session, bool retryMissingArt = true)
     {
         var props = await session.TryGetMediaPropertiesAsync().AsTask().WaitAsync(OsTimeout).ConfigureAwait(false);
         _title = props?.Title ?? "";
         _artist = (string.IsNullOrEmpty(props?.Artist) ? props?.AlbumArtist : props.Artist) ?? "";
         _album = props?.AlbumTitle ?? "";
         _trackKey = TrackArt.KeyFor(_appId, _title, _artist, _album);
-        _thumbnail = _art.Resolve(_trackKey, props?.Thumbnail is { } thumb ? await ReadThumbnailAsync(thumb, OsTimeout).ConfigureAwait(false) : null);
+        var incoming = props?.Thumbnail is { } thumb ? await ReadThumbnailAsync(thumb, OsTimeout).ConfigureAwait(false) : null;
+        _thumbnail = _art.Resolve(_trackKey, incoming);
+        if (_thumbnail is not null) return;
+
+        _artMiss = props?.Thumbnail is null ? "the app sent no thumbnail" : "its thumbnail was empty or unreadable";
+        if (retryMissingArt && _title.Length > 0) ScheduleArtRetry(session, _trackKey);
+    }
+
+    private void ScheduleArtRetry(Session session, string trackKey)
+    {
+        var cts = new CancellationTokenSource();
+        Interlocked.Exchange(ref _artRetry, cts)?.Cancel();
+        _ = RetryArtAsync(session, trackKey, cts.Token);
+    }
+
+    private async Task RetryArtAsync(Session session, string trackKey, CancellationToken token)
+    {
+        foreach (var delay in ArtRetryDelays)
+        {
+            try { await Task.Delay(delay, token).ConfigureAwait(false); }
+            catch (OperationCanceledException) { return; }
+
+            var settled = false;
+            await RunAsync("art retry", async () =>
+            {
+                // Rebound or moved on to another track: that path loads (and retries) its own art.
+                if (token.IsCancellationRequested || !ReferenceEquals(_session, session) || _trackKey != trackKey) { settled = true; return; }
+                await LoadTrackAsync(session, retryMissingArt: false).ConfigureAwait(false);
+                settled = _thumbnail is not null || _trackKey != trackKey;
+                Publish();
+            }).ConfigureAwait(false);
+            if (settled || token.IsCancellationRequested) return;
+        }
+        Log.Info($"Media: no cover art for the current track after {ArtRetryDelays.Length} tries: {_artMiss}");
     }
 
     /// <summary>Reads the thumbnail bytes; null if missing, oversized, failing or slower than <paramref name="timeout"/>
