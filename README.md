@@ -2,7 +2,7 @@
 
 A translucent "now playing" panel for Windows 11. It stays out of sight until you rest the cursor on the right edge of the screen, then slides out to show what is playing and lets you control it, without taking focus from the app you are working in.
 
-![Now Playing Panel on an empty Windows 11 desktop](docs/images/desktop.png)
+![Now Playing Panel on an empty Windows 11 desktop](docs/images/desktop.jpg)
 
 ## Features
 
@@ -40,7 +40,7 @@ A translucent "now playing" panel for Windows 11. It stays out of sight until yo
 
 **Update:** run the newer installer; it replaces the old version and keeps your settings.
 
-**Uninstall:** *Settings → Apps → Installed apps → Now Playing Panel → Uninstall*. This also removes the startup entry and the settings folder.
+**Uninstall:** *Settings â†’ Apps â†’ Installed apps â†’ Now Playing Panel â†’ Uninstall*. This also removes the startup entry and the settings folder.
 
 ## Build from source
 
