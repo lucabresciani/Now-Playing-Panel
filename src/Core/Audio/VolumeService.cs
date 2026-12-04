@@ -71,6 +71,48 @@ public sealed class VolumeService : IDisposable
         });
     }
 
+    /// <summary>The active playback devices, the current default marked. Empty if the service has stopped.</summary>
+    public Task<IReadOnlyList<OutputDevice>> GetOutputsAsync()
+    {
+        var result = new TaskCompletionSource<IReadOnlyList<OutputDevice>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        Post(() =>
+        {
+            var list = new List<OutputDevice>();
+            try
+            {
+                var current = device?.ID;
+                foreach (var d in enumerator!.EnumerateAudioEndPoints(DataFlow.Render, DeviceState.Active))
+                    using (d) list.Add(new OutputDevice(d.ID, d.FriendlyName, d.ID == current));
+            }
+            catch (Exception ex)
+            {
+                Log.Warn($"Listing output devices failed: {ex.Message}");
+            }
+            result.TrySetResult(list);
+        });
+        return result.Task.WaitAsync(TimeSpan.FromSeconds(3)).ContinueWith(
+            t => t.IsCompletedSuccessfully ? t.Result : (IReadOnlyList<OutputDevice>)[], TaskScheduler.Default);
+    }
+
+    /// <summary>
+    /// Makes <paramref name="deviceId"/> the Windows default playback device (all roles). The service then rebinds
+    /// to it through the normal default-device notification and raises <see cref="Changed"/> with its name.
+    /// </summary>
+    public void SetDefaultOutput(string deviceId) => Post(() =>
+    {
+        if (deviceId == device?.ID) return;
+        try
+        {
+            DefaultOutput.Set(deviceId);
+            Log.Info($"Default output set to '{deviceId}'");
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"Setting the default output failed: {ex.Message}");
+        }
+        Bind(); // in case the notification is slow or missing; a no-op if it already rebound
+    });
+
     public void ToggleMute() => Post(() =>
     {
         if (endpoint is null) return;

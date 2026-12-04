@@ -65,7 +65,7 @@ public partial class App : Application
         {
             // At login it says hello once: the panel slides out for a moment (it hides on its own after the
             // manual-show grace unless the pointer goes to it), so the owner sees it is running.
-            var hello = _panel.DispatcherQueue.CreateTimer();
+            var hello = _hello = _panel.DispatcherQueue.CreateTimer();
             hello.Interval = TimeSpan.FromSeconds(2);
             hello.IsRepeating = false;
             hello.Tick += (_, _) => { if (!_panel.IsShown) _edge.ShowManually(); };

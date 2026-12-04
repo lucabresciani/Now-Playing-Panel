@@ -72,7 +72,9 @@ public sealed partial class PanelWindow
         MuteButton.Click += (_, _) => _volume?.ToggleMute();
         LockButton.Click += (_, _) => LockRequested?.Invoke();
 
-        foreach (var b in new[] { LockButton, LikeButton, ShuffleButton, PrevButton, PlayButton, NextButton, RepeatButton, MuteButton })
+        InitializeOutputPicker();
+
+        foreach (var b in new[] { OutputButton, LockButton, LikeButton, ShuffleButton, PrevButton, PlayButton, NextButton, RepeatButton, MuteButton })
             AddPressFeedback(b);
 
         foreach (var wash in new[] { WashA, WashB })
@@ -108,7 +110,6 @@ public sealed partial class PanelWindow
 
         TitleText.Text = !has ? "Niente in riproduzione" : string.IsNullOrWhiteSpace(s!.Title) ? "Brano sconosciuto" : s.Title;
         ArtistText.Text = !has ? "Apri Spotify per iniziare" : s!.Artist;
-        SourceText.Text = has ? SourceName(s!.SourceAppId) : "Spotify";
 
         bool playing = s?.State == PlaybackState.Playing;
         PlayGlyph.Glyph = playing ? GlyphPause : GlyphPlay;
@@ -367,6 +368,7 @@ public sealed partial class PanelWindow
         var label = v.Muted ? "Riattiva audio" : "Disattiva audio";
         ToolTipService.SetToolTip(MuteButton, label);
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(MuteButton, label);
+        ApplyOutput(v);
     }
 
     private void OnVolumeChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
@@ -434,19 +436,5 @@ public sealed partial class PanelWindow
         if (max >= 220 || max == 0) return c;
         double k = 235 / max;
         return Color.FromArgb(255, (byte)Math.Min(255, c.R * k), (byte)Math.Min(255, c.G * k), (byte)Math.Min(255, c.B * k));
-    }
-
-    private static string SourceName(string appId)
-    {
-        var id = appId.ToLowerInvariant();
-        if (id.Contains("spotify")) return "Spotify";
-        if (id.Contains("chrome")) return "Chrome";
-        if (id.Contains("msedge") || id.Contains("edge")) return "Edge";
-        if (id.Contains("firefox")) return "Firefox";
-        if (id.Contains("zunemusic") || id.Contains("media player")) return "Lettore multimediale";
-        var name = appId.Split('!')[0];
-        name = Path.GetFileNameWithoutExtension(name.Split('_')[0]);
-        var dot = name.LastIndexOf('.');
-        return dot >= 0 && dot < name.Length - 1 ? name[(dot + 1)..] : name;
     }
 }

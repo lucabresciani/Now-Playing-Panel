@@ -20,6 +20,8 @@
                         <SolidColorBrush x:Key="GlassTextSecondary" Color="#EBFFFFFF" />
                         <SolidColorBrush x:Key="GlassTextTertiary" Color="#E6FFFFFF" />
                         <SolidColorBrush x:Key="GlassSolidPlate" Color="#FF202024" />
+                        <SolidColorBrush x:Key="MenuGlassFill" Color="#F2242428" />
+                        <SolidColorBrush x:Key="MenuGlassLine" Color="#2EFFFFFF" />
                         <SolidColorBrush x:Key="GlassHover" Color="#1AFFFFFF" />
                         <SolidColorBrush x:Key="GlassPressed" Color="#2EFFFFFF" />
                         <SolidColorBrush x:Key="GlassHoverStroke" Color="Transparent" />
@@ -52,6 +54,8 @@
                         <SolidColorBrush x:Key="GlassTextSecondary" Color="#C7101014" />
                         <SolidColorBrush x:Key="GlassTextTertiary" Color="#A6101014" />
                         <SolidColorBrush x:Key="GlassSolidPlate" Color="#FFEEEEF2" />
+                        <SolidColorBrush x:Key="MenuGlassFill" Color="#F7F5F5F8" />
+                        <SolidColorBrush x:Key="MenuGlassLine" Color="#1F000000" />
                         <SolidColorBrush x:Key="GlassHover" Color="#14000000" />
                         <SolidColorBrush x:Key="GlassPressed" Color="#24000000" />
                         <SolidColorBrush x:Key="GlassHoverStroke" Color="Transparent" />
@@ -84,6 +88,8 @@
                         <SolidColorBrush x:Key="GlassTextSecondary" Color="{ThemeResource SystemColorWindowTextColor}" />
                         <SolidColorBrush x:Key="GlassTextTertiary" Color="{ThemeResource SystemColorWindowTextColor}" />
                         <SolidColorBrush x:Key="GlassSolidPlate" Color="{ThemeResource SystemColorWindowColor}" />
+                        <SolidColorBrush x:Key="MenuGlassFill" Color="{ThemeResource SystemColorWindowColor}" />
+                        <SolidColorBrush x:Key="MenuGlassLine" Color="{ThemeResource SystemColorWindowTextColor}" />
                         <!-- Glyphs stay on the Window colour; hover/press show as a Highlight ring instead of a fill. -->
                         <SolidColorBrush x:Key="GlassHover" Color="{ThemeResource SystemColorWindowColor}" />
                         <SolidColorBrush x:Key="GlassPressed" Color="{ThemeResource SystemColorWindowColor}" />
@@ -162,6 +168,61 @@
                     <Setter Property="Height" Value="32" />
                     <Setter Property="FontSize" Value="14" />
                     <Setter Property="Foreground" Value="{ThemeResource GlassTextSecondary}" />
+                </Style>
+
+                <!-- Glass pill: the same no-chrome-at-rest language as the icon buttons, stretched around a label. -->
+                <Style x:Key="GlassPillButton" TargetType="Button">
+                    <Setter Property="Height" Value="32" />
+                    <Setter Property="Padding" Value="10,0,9,0" />
+                    <Setter Property="Foreground" Value="{ThemeResource GlassTextSecondary}" />
+                    <Setter Property="UseSystemFocusVisuals" Value="True" />
+                    <Setter Property="FocusVisualMargin" Value="-2" />
+                    <Setter Property="CornerRadius" Value="16" />
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="Button">
+                                <Grid x:Name="RootGrid" Background="Transparent">
+                                    <Border x:Name="Pill" CornerRadius="16" BorderThickness="1" Background="Transparent" BorderBrush="Transparent" />
+                                    <ContentPresenter x:Name="Content" Padding="{TemplateBinding Padding}"
+                                                      HorizontalAlignment="Stretch" VerticalAlignment="Center"
+                                                      Content="{TemplateBinding Content}"
+                                                      Foreground="{TemplateBinding Foreground}" />
+                                    <VisualStateManager.VisualStateGroups>
+                                        <VisualStateGroup x:Name="CommonStates">
+                                            <VisualState x:Name="Normal" />
+                                            <VisualState x:Name="PointerOver">
+                                                <VisualState.Setters>
+                                                    <Setter Target="Pill.Background" Value="{ThemeResource GlassHover}" />
+                                                    <Setter Target="Pill.BorderBrush" Value="{ThemeResource GlassHoverStroke}" />
+                                                </VisualState.Setters>
+                                            </VisualState>
+                                            <VisualState x:Name="Pressed">
+                                                <VisualState.Setters>
+                                                    <Setter Target="Pill.Background" Value="{ThemeResource GlassPressed}" />
+                                                    <Setter Target="Pill.BorderBrush" Value="{ThemeResource GlassHoverStroke}" />
+                                                    <Setter Target="Content.Opacity" Value="0.8" />
+                                                </VisualState.Setters>
+                                            </VisualState>
+                                            <VisualState x:Name="Disabled">
+                                                <VisualState.Setters>
+                                                    <Setter Target="Content.Opacity" Value="0.35" />
+                                                </VisualState.Setters>
+                                            </VisualState>
+                                        </VisualStateGroup>
+                                    </VisualStateManager.VisualStateGroups>
+                                </Grid>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+
+                <Style x:Key="OutputMenuPresenter" TargetType="MenuFlyoutPresenter">
+                    <Setter Property="CornerRadius" Value="14" />
+                    <Setter Property="MaxWidth" Value="300" />
+                    <!-- In-window acrylic has nothing to blur in this transparent window: a near-opaque plate keeps the list legible. -->
+                    <Setter Property="Background" Value="{ThemeResource MenuGlassFill}" />
+                    <Setter Property="BorderBrush" Value="{ThemeResource MenuGlassLine}" />
+                    <Setter Property="BorderThickness" Value="1" />
                 </Style>
             </ResourceDictionary>
         </Grid.Resources>
@@ -324,7 +385,7 @@
                                FontSize="12" FontWeight="Medium" Foreground="{ThemeResource GlassTextTertiary}" />
                 </Grid>
 
-                <!-- Utility row: shuffle, repeat, heart, where the sound comes from, and the lock at the far right. -->
+                <!-- Utility row: shuffle, repeat, heart, where the sound goes (output picker), and the lock at the far right. -->
                 <Grid Grid.Row="5" VerticalAlignment="Bottom" ColumnSpacing="4">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
@@ -339,9 +400,28 @@
                             Content="&#xE8EE;" ToolTipService.ToolTip="Ripeti" AutomationProperties.Name="Ripeti" />
                     <Button x:Name="LikeButton" Grid.Column="2" Visibility="Collapsed" Style="{StaticResource SmallGlassIconButton}"
                             Content="&#xEB51;" ToolTipService.ToolTip="Mi piace" AutomationProperties.Name="Mi piace" />
-                    <TextBlock x:Name="SourceText" Grid.Column="3" Margin="8,0" Text="Spotify" FontSize="12" FontWeight="Medium"
-                               VerticalAlignment="Center" HorizontalAlignment="Right" TextTrimming="CharacterEllipsis" MaxLines="1"
-                               Foreground="{ThemeResource GlassTextTertiary}" />
+                    <!-- Output device: shows where the sound is going; a click lists the other outputs to switch to. -->
+                    <Button x:Name="OutputButton" Grid.Column="3" Margin="8,0,0,0" HorizontalAlignment="Right" VerticalAlignment="Center"
+                            Style="{StaticResource GlassPillButton}"
+                            ToolTipService.ToolTip="Uscita audio" AutomationProperties.Name="Uscita audio">
+                        <Button.Flyout>
+                            <MenuFlyout x:Name="OutputMenu" Placement="TopEdgeAlignedRight" ShouldConstrainToRootBounds="True"
+                                        MenuFlyoutPresenterStyle="{StaticResource OutputMenuPresenter}" />
+                        </Button.Flyout>
+                        <Grid ColumnSpacing="7">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <FontIcon x:Name="OutputGlyph" FontFamily="{StaticResource Icons}" Glyph="&#xE7F5;" FontSize="14"
+                                      AutomationProperties.AccessibilityView="Raw" />
+                            <TextBlock x:Name="OutputText" Grid.Column="1" Text="" FontSize="12" FontWeight="Medium"
+                                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxLines="1" />
+                            <FontIcon Grid.Column="2" FontFamily="{StaticResource Icons}" Glyph="&#xE70E;" FontSize="8"
+                                      Foreground="{ThemeResource GlassTextTertiary}" AutomationProperties.AccessibilityView="Raw" />
+                        </Grid>
+                    </Button>
                     <Button x:Name="LockButton" Grid.Column="4" Style="{StaticResource SmallGlassIconButton}" Margin="0,0,-6,0"
                             Content="&#xE785;" ToolTipService.ToolTip="Blocca il pannello" AutomationProperties.Name="Blocca il pannello" />
                 </Grid>

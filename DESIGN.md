@@ -124,7 +124,7 @@ The panel is achromatic glass with one borrowed hue, the album's.
 - **Deep Orb** (`play-orb-neutral`): the play orb with no art. With art, the orb is the album colour deepened so its brightest channel is at most 120, at alpha E6.
 
 ### Neutral
-- **Smoke Ink** (`glass-text-dark`, `-secondary-dark` 92 %, `-tertiary-dark` 90 %): title, then artist, then times, volume and source on dark glass.
+- **Smoke Ink** (`glass-text-dark`, `-secondary-dark` 92 %, `-tertiary-dark` 90 %): title, then artist, then times, volume and the output picker's chevron on dark glass.
 - **Milk Ink** (`glass-text-light` 95 %, `-secondary-light` 78 %, `-tertiary-light` 65 %): the same three roles on light glass.
 - **Hover / Pressed Disc** (`glass-hover-*`, `glass-pressed-*`): the only fill a glass button ever shows. The art placeholder reuses the hover value.
 - **Outer Line** (`glass-outer-line-*`): a 1 DIP edge that separates the card from bright content behind it.
@@ -146,7 +146,7 @@ The panel is achromatic glass with one borrowed hue, the album's.
 ### Hierarchy
 - **Title** (600, 20, character spacing -10, one line, ellipsis): the track title.
 - **Body** (500, 14, one line, ellipsis): the artist, 1 DIP below the title.
-- **Label** (500, 12): elapsed and remaining time (the remaining time is prefixed "-"), the volume percentage (a right-aligned 26 DIP column), and the source label. Times and the volume value use tabular numerals (`Typography.NumeralAlignment="Tabular"`), so ticking digits never shift.
+- **Label** (500, 12): elapsed and remaining time (the remaining time is prefixed "-"), the volume percentage (a right-aligned 26 DIP column), and the output device name. Times and the volume value use tabular numerals (`Typography.NumeralAlignment="Tabular"`), so ticking digits never shift.
 - **Icon sizes:** 16 in 40 DIP buttons, 14 in 32 DIP buttons, 20 for previous and next, 24 for the play glyph (nudged 2 DIP right), and 72 for the art placeholder.
 
 ### Named Rules
@@ -163,7 +163,7 @@ The panel is achromatic glass with one borrowed hue, the album's.
   3. Progress slider with times beneath, 10 above; the times are pulled up 2 DIP.
   4. Transport row, 8 above: centred, 22 apart, previous 48, play orb 64, next 48.
   5. Volume row, 6 above: mute 32, slider, value; 10 between columns.
-  6. Utility row, pinned to the bottom (star row): shuffle, repeat, like (hidden until the Web API milestone), the source label right-aligned with 8 DIP side margins, and the lock at the far right; 4 between columns.
+  6. Utility row, pinned to the bottom (star row): shuffle, repeat, like (hidden until the Web API milestone), the output picker right-aligned with an 8 DIP left margin, and the lock at the far right; 4 between columns.
 - **Optical edge:** 32 DIP buttons at the start or end of a row take a -6 DIP outer margin, so their glyphs line up with the 28 DIP text edge.
 
 ## Elevation & Depth
@@ -188,7 +188,7 @@ Depth comes from the glass layers and one coloured glow. Nothing uses a structur
 
 - The card has radius 28, and the rim sits inside it at 27.
 - The art has radius 18.
-- Every control is a full circle.
+- Every control is a full circle, except the output picker, a pill of radius 16.
 - The sliders are 3 DIP lines with 12 DIP round thumbs and no thumb border.
 - There are no rectangles with visible edges inside the card and no dividers.
 
@@ -205,6 +205,15 @@ Depth comes from the glass layers and one coloured glow. Nothing uses a structur
 - **Focus:** the system focus visual, at margin -2, following the round disc (CornerRadius 999). The panel is never the foreground window, so after the one start-up activation focus rests on an invisible, chrome-less sink and no stray ring is drawn.
 - **High Contrast:** the disc stays Window-coloured, and hover or press draws a 2 DIP Highlight ring instead of a fill.
 - **Toggles (shuffle, repeat):** active means the glyph takes the album-derived ink (see the Deepen-and-Lift Rule), and the UIA name gains ": attiva".
+
+### Output Picker
+*Where the sound is going, and a click to send it elsewhere.*
+- **Place:** the utility row, right-aligned before the lock. It replaced the source label ("Spotify"): the source is evident from the art and title, the output was not visible anywhere.
+- **Pill:** 32 DIP high, radius 16, padding 10 / 9. Same states as the glass icon buttons, drawn as a pill: no chrome at rest, `glass-hover-*` fill with its 1 DIP stroke on hover, `glass-pressed-*` and content at 0.8 on press, 0.35 when disabled. Press dip as everywhere.
+- **Content (7 apart):** a 14 DIP glyph (headphones E7F6 when the device name says headphones, headset, earbuds, AirPods or cuffie, else speakers E7F5), the device name (Label, secondary ink, trimmed with an ellipsis), and an 8 DIP chevron-up E70E in tertiary ink.
+- **Name:** Windows names an endpoint "Endpoint (Adapter)". If the endpoint part is generic (Speakers, Altoparlanti, Headphones, Digital Output...) the adapter is shown ("AirPods4 di Luca", "Realtek(R) Audio"); otherwise the endpoint part is ("DELL U2720Q"). With no device: "Nessuna uscita". The tooltip and UIA name give the full Windows name: "Uscita audio: Headphones (AirPods4 di Luca). Clic per cambiarla".
+- **Menu:** a native MenuFlyout opening above the pill, right-aligned, drawn inside the window (`ShouldConstrainToRootBounds`). Radius 14, max width 300, a near-opaque `menu-glass-fill` plate (dark #F2242428, light #F7F5F5F8) with a 1 DIP `menu-glass-line` hairline: in-window acrylic has nothing to blur in this transparent window and was illegible. One toggle item per active output, each with its glyph, the current default checked; two outputs of one adapter keep their full Windows names. The list is re-read every time the menu opens.
+- **Switching:** choosing an item makes it the Windows default output for every role (console, multimedia, communications), as the Sound settings do. The pill shows the new name at once and the volume row rebinds to the new device. The menu closes when the panel hides.
 
 ### Play Orb
 *The primary action: the album colour under glass.*
