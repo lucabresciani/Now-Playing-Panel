@@ -1,0 +1,140 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-03T00:00:00Z",
+  "title": "Design System: Now Playing Panel",
+  "extensions": {
+    "colorMeta": {
+      "art-neutral": { "role": "primary", "displayName": "Slate Neutral", "canonical": "Color.FromArgb(255,110,120,150) in Glass/ArtColor.cs", "tonalRamp": ["#1B1E27", "#2B303F", "#3D4458", "#525A73", "#6E7896", "#8E97B0", "#B4BACB", "#E4E7EE"] },
+      "play-orb-neutral": { "role": "primary", "displayName": "Deep Orb", "canonical": "Deepen(art-neutral, 120) at alpha E6, set at runtime in PanelWindow.Binding.cs RefreshPlayOrb", "tonalRamp": ["#191C23", "#262A35", "#363C4B", "#474E62", "#586078", "#7A8297", "#A5ABBA", "#DCDFE6"] },
+      "glass-text-dark": { "role": "neutral", "displayName": "Smoke Ink", "canonical": "#FFFFFFFF (XAML ARGB)" },
+      "glass-text-secondary-dark": { "role": "neutral", "displayName": "Smoke Ink 92%", "canonical": "#EBFFFFFF (XAML ARGB)" },
+      "glass-text-tertiary-dark": { "role": "neutral", "displayName": "Smoke Ink 85%", "canonical": "#D9FFFFFF (XAML ARGB)" },
+      "glass-hover-dark": { "role": "neutral", "displayName": "Hover Disc (dark); also art placeholder", "canonical": "#1AFFFFFF (XAML ARGB)" },
+      "glass-pressed-dark": { "role": "neutral", "displayName": "Pressed Disc (dark)", "canonical": "#2EFFFFFF (XAML ARGB)" },
+      "glass-outer-line-dark": { "role": "neutral", "displayName": "Outer Line (dark)", "canonical": "#40000000 (XAML ARGB)" },
+      "slider-track-dark": { "role": "neutral", "displayName": "Hairline Track (dark)", "canonical": "#38FFFFFF (XAML ARGB)" },
+      "slider-track-hover-dark": { "role": "neutral", "displayName": "Hairline Track Hover (dark)", "canonical": "#47FFFFFF (XAML ARGB)" },
+      "slider-value-dark": { "role": "neutral", "displayName": "Hairline Value (dark)", "canonical": "#F2FFFFFF (XAML ARGB); #FFFFFFFF on hover/press" },
+      "acrylic-tint-dark": { "role": "neutral", "displayName": "Smoke Tint", "canonical": "RGB(16,16,20), tint opacity 0.62, luminosity 0.85", "tonalRamp": ["#101014", "#1C1C22", "#2A2A31", "#3D3D45", "#5A5A63", "#80808A", "#B3B3BB", "#EDEDF1"] },
+      "solid-plate-dark": { "role": "neutral", "displayName": "Solid Plate (dark); acrylic fallback", "canonical": "#FF202024 (XAML ARGB)", "tonalRamp": ["#101014", "#202024", "#2E2E34", "#41414A", "#5C5C66", "#81818B", "#B4B4BC", "#EDEDF1"] },
+      "glass-text-light": { "role": "neutral", "displayName": "Milk Ink", "canonical": "#F2101014 (XAML ARGB); not captured" },
+      "glass-text-secondary-light": { "role": "neutral", "displayName": "Milk Ink 78%", "canonical": "#C7101014 (XAML ARGB); not captured" },
+      "glass-text-tertiary-light": { "role": "neutral", "displayName": "Milk Ink 65%", "canonical": "#A6101014 (XAML ARGB); not captured" },
+      "glass-hover-light": { "role": "neutral", "displayName": "Hover Disc (light); also art placeholder", "canonical": "#14000000 (XAML ARGB)" },
+      "glass-pressed-light": { "role": "neutral", "displayName": "Pressed Disc (light)", "canonical": "#24000000 (XAML ARGB)" },
+      "glass-outer-line-light": { "role": "neutral", "displayName": "Outer Line (light)", "canonical": "#1F000000 (XAML ARGB)" },
+      "slider-track-light": { "role": "neutral", "displayName": "Hairline Track (light)", "canonical": "#26000000 (XAML ARGB)" },
+      "slider-track-hover-light": { "role": "neutral", "displayName": "Hairline Track Hover (light)", "canonical": "#33000000 (XAML ARGB)" },
+      "slider-value-light": { "role": "neutral", "displayName": "Hairline Value (light)", "canonical": "#E6101014 (XAML ARGB); #FF101014 on hover/press" },
+      "acrylic-tint-light": { "role": "neutral", "displayName": "Milk Tint", "canonical": "RGB(250,250,252), tint opacity 0.30, luminosity 0.70; not captured", "tonalRamp": ["#1E1E22", "#36363C", "#55555C", "#7A7A82", "#A2A2A9", "#C9C9CE", "#E8E8EC", "#FAFAFC"] },
+      "solid-plate-light": { "role": "neutral", "displayName": "Solid Plate (light); acrylic fallback", "canonical": "#FFEEEEF2 (XAML ARGB)", "tonalRamp": ["#1E1E22", "#36363C", "#55555C", "#7A7A82", "#A2A2A9", "#C9C9CE", "#EEEEF2", "#FAFAFC"] },
+      "slider-thumb": { "role": "neutral", "displayName": "Thumb Dot", "canonical": "#FFFFFFFF in both themes" }
+    },
+    "typographyMeta": {
+      "title": { "displayName": "Title", "purpose": "Track title: 20/600, CharacterSpacing -10, one line with ellipsis." },
+      "body": { "displayName": "Body", "purpose": "Artist line: 14/500 in secondary ink, 1 DIP below the title." },
+      "label": { "displayName": "Label", "purpose": "Elapsed/remaining time, volume percentage, source label: 12/500 in tertiary ink." }
+    },
+    "shadows": [
+      { "name": "art-glow", "value": "composition DropShadow: blur 56, offset (0,18), opacity 0.85, album colour (700 ms colour animation); caster inset 20 DIP", "purpose": "Coloured glow under real cover art only; hidden with no art and in High Contrast." },
+      { "name": "glass-backdrop", "value": "DesktopAcrylicKind.Thin, IsInputActive pinned; dark tint #101014 @0.62, luminosity 0.85; light tint #FAFAFC @0.30, luminosity 0.70", "purpose": "Layer 1: live desktop blur." },
+      { "name": "wash", "value": "radial-gradient(ellipse 95% 60% at 50% 40%, album/80 0%, album/40 60%, album/00 100%); layer opacity 0.75 with art, 0.35 without; dark theme multiplies the colour by 0.6", "purpose": "Layers 3a/3b: colour of the music bleeding through the glass." },
+      { "name": "specular", "value": "linear-gradient(180deg, #FFFFFF24 0%, #FFFFFF08 12%, #FFFFFF00 30%)", "purpose": "Layer 4: light caught by the top of the glass." },
+      { "name": "outer-line", "value": "1 DIP border, #00000040 dark / #0000001F light / WindowText in High Contrast", "purpose": "Layer 5: separation from bright content behind." },
+      { "name": "rim", "value": "1.25 DIP border inset 1, radius 27, linear-gradient(135deg, #FFFFFFA6 0%, #FFFFFF26 28%, #FFFFFF0D 62%, #FFF4E64D 100%)", "purpose": "Layer 6: rim of light, bright top-left, warm bottom-right." },
+      { "name": "orb-sheen", "value": "linear-gradient(180deg, #FFFFFF59 0%, #FFFFFF00 55%); opacity 0.75 rest, 1 hover", "purpose": "Glass highlight on the play orb." },
+      { "name": "orb-rim", "value": "1 DIP ellipse stroke, linear-gradient(135deg, #FFFFFFCC, #FFFFFF26)", "purpose": "Rim of light on the play orb." }
+    ],
+    "motion": [
+      { "name": "show-spring", "value": "Vector3 spring on Translation, damping 0.86, period 55 ms, from current position", "purpose": "Card slides in from the right edge; interruptible." },
+      { "name": "hide-spring", "value": "Vector3 spring, damping 1.0, period 40 ms, to x = 380", "purpose": "Card leaves the way it came; window hidden after 420 ms (220 ms with animations off)." },
+      { "name": "card-opacity", "value": "ScalarTransition 200 ms", "purpose": "Card fade on show and hide." },
+      { "name": "wash-crossfade", "value": "ScalarTransition 700 ms on WashA/WashB opacity; bloom starts 90 ms after show", "purpose": "Wash blooms in behind the arriving glass and cross-fades on track change." },
+      { "name": "press-dip", "value": "Vector3Transition 140 ms, scale 0.92 about centre on pointer press", "purpose": "Press feedback on every button; skipped with animations off." },
+      { "name": "reduced-motion", "value": "UISettings.AnimationsEnabled == false", "purpose": "No springs and no dip; card snaps in and wash appears at once." }
+    ],
+    "breakpoints": []
+  },
+  "components": [
+    {
+      "name": "Glass Card",
+      "kind": "card",
+      "refersTo": "glass-card",
+      "description": "The 360x624 panel: smoky acrylic, specular band, outer line and rim of light; padding 28/28/28/20.",
+      "html": "<div class=\"ds-card\"><div class=\"ds-card-art\"></div><div class=\"ds-card-title\">Midnight Glass</div><div class=\"ds-card-artist\">The Test Signals</div></div>",
+      "css": ".ds-card { position: relative; width: 360px; height: 624px; box-sizing: border-box; padding: 28px 28px 20px 28px; border-radius: 28px; background: radial-gradient(ellipse 95% 60% at 50% 40%, rgba(132,64,132,0.5) 0%, rgba(132,64,132,0.25) 60%, rgba(132,64,132,0) 100%), linear-gradient(180deg, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.03) 12%, rgba(255,255,255,0) 30%), rgba(16,16,20,0.78); backdrop-filter: blur(30px) saturate(1.2); border: 1px solid rgba(0,0,0,0.25); box-shadow: inset 1.25px 1.25px 0 rgba(255,255,255,0.65), inset -1.25px -1.25px 0 rgba(255,244,230,0.3); font-family: 'Segoe UI Variable', 'Segoe UI', sans-serif; color: #FFFFFF; } .ds-card-art { width: 304px; height: 304px; border-radius: 18px; background: linear-gradient(135deg, #FF6A3D, #7B2FF0); box-shadow: 0 18px 56px rgba(160,70,200,0.6); } .ds-card-title { margin-top: 18px; font-size: 20px; font-weight: 600; letter-spacing: -0.01em; } .ds-card-artist { margin-top: 1px; font-size: 14px; font-weight: 500; color: rgba(255,255,255,0.92); }"
+    },
+    {
+      "name": "Glass Icon Button",
+      "kind": "button",
+      "refersTo": "button-glass-icon",
+      "description": "40 DIP round button, no chrome at rest, glass disc on hover, darker disc and dip on press. 48 DIP for previous/next.",
+      "html": "<button class=\"ds-glass-btn\" aria-label=\"Next track\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.3\"><path d=\"M4 3.5v13l10-6.5z\"/><path d=\"M16.5 3.5v13\"/></svg></button>",
+      "css": ".ds-glass-btn { width: 48px; height: 48px; border: 0; border-radius: 9999px; background: transparent; color: #FFFFFF; display: grid; place-items: center; cursor: pointer; transition: background 0.1s, transform 0.14s; } .ds-glass-btn:hover { background: rgba(255,255,255,0.10); } .ds-glass-btn:active { background: rgba(255,255,255,0.18); transform: scale(0.92); } .ds-glass-btn:active svg { opacity: 0.8; } .ds-glass-btn:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 2px; } .ds-glass-btn:disabled { opacity: 0.35; } @media (prefers-reduced-motion: reduce) { .ds-glass-btn:active { transform: none; } }"
+    },
+    {
+      "name": "Small Glass Icon Button",
+      "kind": "button",
+      "refersTo": "button-glass-icon-small",
+      "description": "32 DIP round button in secondary ink for mute, shuffle, repeat, like and lock; active toggles take the album-derived ink.",
+      "html": "<button class=\"ds-glass-btn-sm\" aria-label=\"Riproduzione casuale\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.2\"><path d=\"M1 4h3l7 8h4M1 12h3l2-2.3M9 6.3 11 4h4M13 2l2 2-2 2M13 10l2 2-2 2\"/></svg></button> <button class=\"ds-glass-btn-sm ds-on\" aria-label=\"Ripeti: attiva\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.2\"><path d=\"M2 7V6a2 2 0 0 1 2-2h9l-2-2M14 9v1a2 2 0 0 1-2 2H3l2 2\"/></svg></button>",
+      "css": ".ds-glass-btn-sm { width: 32px; height: 32px; border: 0; border-radius: 9999px; background: transparent; color: rgba(255,255,255,0.92); display: inline-grid; place-items: center; cursor: pointer; transition: background 0.1s, transform 0.14s; } .ds-glass-btn-sm:hover { background: rgba(255,255,255,0.10); } .ds-glass-btn-sm:active { background: rgba(255,255,255,0.18); transform: scale(0.92); } .ds-glass-btn-sm:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 2px; } .ds-glass-btn-sm.ds-on { color: #EB5FCF; }"
+    },
+    {
+      "name": "Play Orb",
+      "kind": "custom",
+      "refersTo": "play-orb",
+      "description": "64 DIP primary action: album colour deepened to a brightest channel of 120 at alpha E6, under a sheen and a 1 DIP rim of light.",
+      "html": "<button class=\"ds-orb\" aria-label=\"Pause\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"1.4\"><rect x=\"6\" y=\"4\" width=\"4\" height=\"16\" rx=\"0.5\"/><rect x=\"14\" y=\"4\" width=\"4\" height=\"16\" rx=\"0.5\"/></svg></button>",
+      "css": ".ds-orb { position: relative; width: 64px; height: 64px; border-radius: 9999px; border: 1px solid transparent; background: linear-gradient(180deg, rgba(255,255,255,0.26) 0%, rgba(255,255,255,0) 55%) padding-box, rgba(88,96,120,0.9) padding-box, linear-gradient(135deg, rgba(255,255,255,0.8), rgba(255,255,255,0.15)) border-box; display: grid; place-items: center; cursor: pointer; transition: transform 0.14s, opacity 0.1s; } .ds-orb:hover { background: linear-gradient(180deg, rgba(255,255,255,0.35) 0%, rgba(255,255,255,0) 55%) padding-box, rgba(88,96,120,0.9) padding-box, linear-gradient(135deg, rgba(255,255,255,0.8), rgba(255,255,255,0.15)) border-box; } .ds-orb:active { opacity: 0.85; transform: scale(0.92); } .ds-orb:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 2px; } .ds-orb:disabled { opacity: 0.4; }"
+    },
+    {
+      "name": "Hairline Slider",
+      "kind": "input",
+      "refersTo": "slider-hairline",
+      "description": "3 DIP track, 12 DIP white thumb, 24 DIP hit band; used for progress and system volume.",
+      "html": "<input class=\"ds-hairline\" type=\"range\" min=\"0\" max=\"100\" value=\"38\" aria-label=\"Volume di sistema\">",
+      "css": ".ds-hairline { -webkit-appearance: none; appearance: none; width: 240px; height: 24px; background: transparent; cursor: pointer; --p: 38%; } .ds-hairline::-webkit-slider-runnable-track { height: 3px; border-radius: 9999px; background: linear-gradient(90deg, rgba(255,255,255,0.95) var(--p), rgba(255,255,255,0.22) var(--p)); } .ds-hairline:hover::-webkit-slider-runnable-track { background: linear-gradient(90deg, #FFFFFF var(--p), rgba(255,255,255,0.28) var(--p)); } .ds-hairline::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; margin-top: -4.5px; border-radius: 9999px; background: #FFFFFF; border: 0; } .ds-hairline:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 2px; border-radius: 4px; }"
+    },
+    {
+      "name": "Art Frame",
+      "kind": "card",
+      "refersTo": "art-frame",
+      "description": "304 DIP square, radius 18; placeholder fill and 72 DIP music glyph in tertiary ink when there is no art.",
+      "html": "<div class=\"ds-art\"><svg width=\"72\" height=\"72\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"0.8\"><path d=\"M9 18V5l11-2v13\"/><circle cx=\"6.5\" cy=\"18\" r=\"2.5\"/><circle cx=\"17.5\" cy=\"16\" r=\"2.5\"/></svg></div>",
+      "css": ".ds-art { width: 304px; height: 304px; border-radius: 18px; background: rgba(255,255,255,0.10); color: rgba(255,255,255,0.85); display: grid; place-items: center; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Record Under Glass",
+    "overview": "One 360×624 card of thin, smoky desktop acrylic slides out of the right screen edge. The cover art is its light source: the album's colour bleeds through the glass as a radial wash, glows under the art, fills the play orb and inks the active toggles. Apart from that colour the panel is achromatic: white ink on smoke (dark) or near-black ink on milk (light). It has no window chrome. The rim of light and the material define the shape, not a border.\n\nThe panel is dense and quiet. It has six stacked rows, round controls with no chrome at rest, hairline sliders, and three text sizes. Motion is physical: a critically damped spring brings the card in, and it leaves the way it came.",
+    "keyCharacteristics": [
+      "Six glass layers: backdrop, solid plate (fallback), wash A/B, specular, outer line, rim.",
+      "The album colour is the only accent; nothing else is chromatic.",
+      "Every control is a circle (32, 40, 48, 64 DIP).",
+      "Segoe UI Variable at 20/14/12 and Segoe Fluent Icons, the platform's own faces.",
+      "The panel honours the Windows animation, transparency and High Contrast settings."
+    ],
+    "rules": [
+      { "name": "The Borrowed Colour Rule", "body": "The only hue on the panel comes from the playing album. Nothing has a fixed brand accent, and with no art the panel uses the slate neutral.", "section": "colors" },
+      { "name": "The Deepen-and-Lift Rule", "body": "The album colour is always adjusted to the surface it sits on. The play orb is deepened to a brightest channel of 120 at alpha E6. On dark glass, active toggle ink is lifted to a brightest channel of 235 (left alone if already ≥ 220), and the wash is multiplied by 0.6 so it tints the smoke rather than greying it. On light glass, toggle ink is deepened to a brightest channel of 110. In High Contrast, toggle ink is the system Highlight colour.", "section": "colors" },
+      { "name": "The Three Sizes Rule", "body": "Text comes in 20, 14 and 12 only. Hierarchy comes from size, weight and ink opacity, never from colour.", "section": "typography" },
+      { "name": "The Honest Glass Rule", "body": "When glass is not allowed it becomes an opaque plate, not a faded fake. With transparency off, the solid plate appears and the wash still carries the music. In High Contrast, the wash, specular band, rim and art glow are all removed, and the plate uses the system Window colour.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do take every accent from the playing album through `ArtColor`, and adjust it to its surface (orb deepened to a brightest channel of 120 at E6; toggle ink lifted to 235 on dark, deepened to 110 on light).",
+      "Do keep the six-layer glass stack in its order, at radius 28 (rim 27 inset 1).",
+      "Do make every control a circle, with no chrome at rest and a disc only on hover or press.",
+      "Do keep text to 20/600, 14/500 and 12/500 in Segoe UI Variable, and icons in Segoe Fluent Icons.",
+      "Do gate every animation on the Windows animation setting, and swap the glass for the solid plate when transparency is off or High Contrast is on.",
+      "Do change the `Card` Height in XAML and `PanelWindow.CardHeight` together."
+    ],
+    "donts": [
+      "Don't introduce a fixed brand accent (for example, the green of a mini-Spotify); the album supplies the colour.",
+      "Don't use flat rectangular buttons, list rows or dividers on the glass.",
+      "Don't lighten dark glass with the wash; on dark glass it is multiplied by 0.6 so it tints the smoke.",
+      "Don't show the art glow behind the translucent placeholder.",
+      "Don't add bounce to the show spring (damping 0.86) or to the hide spring (damping 1.0)."
+    ]
+  }
+}

@@ -1,0 +1,431 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Window
+    x:Class="NowPlayingPanel.PanelWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:glass="using:NowPlayingPanel.Glass"
+    xmlns:winex="using:WinUIEx"
+    Title="Now Playing Panel">
+
+    <Window.SystemBackdrop>
+        <winex:TransparentTintBackdrop />
+    </Window.SystemBackdrop>
+
+    <Grid x:Name="Root" Background="Transparent" PointerWheelChanged="OnWheel">
+        <Grid.Resources>
+            <ResourceDictionary>
+                <ResourceDictionary.ThemeDictionaries>
+                    <ResourceDictionary x:Key="Dark">
+                        <SolidColorBrush x:Key="GlassText" Color="#FFFFFFFF" />
+                        <SolidColorBrush x:Key="GlassTextSecondary" Color="#EBFFFFFF" />
+                        <SolidColorBrush x:Key="GlassTextTertiary" Color="#E6FFFFFF" />
+                        <SolidColorBrush x:Key="GlassSolidPlate" Color="#FF202024" />
+                        <SolidColorBrush x:Key="MenuGlassFill" Color="#F2242428" />
+                        <SolidColorBrush x:Key="MenuGlassLine" Color="#2EFFFFFF" />
+                        <SolidColorBrush x:Key="GlassHover" Color="#1AFFFFFF" />
+                        <SolidColorBrush x:Key="GlassPressed" Color="#2EFFFFFF" />
+                        <SolidColorBrush x:Key="GlassHoverStroke" Color="Transparent" />
+                        <SolidColorBrush x:Key="ArtPlaceholderFill" Color="#1AFFFFFF" />
+                        <SolidColorBrush x:Key="GlassOuterLine" Color="#40000000" />
+                        <SolidColorBrush x:Key="PlayOrbFill" Color="#E6586078" />
+                        <LinearGradientBrush x:Key="PlayOrbRim" StartPoint="0,0" EndPoint="1,1">
+                            <GradientStop Color="#CCFFFFFF" Offset="0" />
+                            <GradientStop Color="#26FFFFFF" Offset="1" />
+                        </LinearGradientBrush>
+                        <LinearGradientBrush x:Key="PlayOrbSheen" StartPoint="0,0" EndPoint="0,1">
+                            <GradientStop Color="#59FFFFFF" Offset="0" />
+                            <GradientStop Color="#00FFFFFF" Offset="0.55" />
+                        </LinearGradientBrush>
+                        <SolidColorBrush x:Key="PlayOrbGlyph" Color="#FFFFFFFF" />
+                        <SolidColorBrush x:Key="SliderThumbBorderBrush" Color="Transparent" />
+                        <SolidColorBrush x:Key="SliderTrackFill" Color="#38FFFFFF" />
+                        <SolidColorBrush x:Key="SliderTrackFillPointerOver" Color="#47FFFFFF" />
+                        <SolidColorBrush x:Key="SliderTrackFillPressed" Color="#47FFFFFF" />
+                        <SolidColorBrush x:Key="SliderTrackValueFill" Color="#F2FFFFFF" />
+                        <SolidColorBrush x:Key="SliderTrackValueFillPointerOver" Color="#FFFFFFFF" />
+                        <SolidColorBrush x:Key="SliderTrackValueFillPressed" Color="#FFFFFFFF" />
+                        <SolidColorBrush x:Key="SliderThumbBackground" Color="#FFFFFFFF" />
+                        <SolidColorBrush x:Key="SliderThumbBackgroundPointerOver" Color="#FFFFFFFF" />
+                        <SolidColorBrush x:Key="SliderThumbBackgroundPressed" Color="#FFFFFFFF" />
+                        <SolidColorBrush x:Key="SliderOuterThumbBackground" Color="Transparent" />
+                    </ResourceDictionary>
+                    <ResourceDictionary x:Key="Light">
+                        <SolidColorBrush x:Key="GlassText" Color="#F2101014" />
+                        <SolidColorBrush x:Key="GlassTextSecondary" Color="#C7101014" />
+                        <SolidColorBrush x:Key="GlassTextTertiary" Color="#A6101014" />
+                        <SolidColorBrush x:Key="GlassSolidPlate" Color="#FFEEEEF2" />
+                        <SolidColorBrush x:Key="MenuGlassFill" Color="#F7F5F5F8" />
+                        <SolidColorBrush x:Key="MenuGlassLine" Color="#1F000000" />
+                        <SolidColorBrush x:Key="GlassHover" Color="#14000000" />
+                        <SolidColorBrush x:Key="GlassPressed" Color="#24000000" />
+                        <SolidColorBrush x:Key="GlassHoverStroke" Color="Transparent" />
+                        <SolidColorBrush x:Key="ArtPlaceholderFill" Color="#14000000" />
+                        <SolidColorBrush x:Key="GlassOuterLine" Color="#1F000000" />
+                        <SolidColorBrush x:Key="PlayOrbFill" Color="#E6586078" />
+                        <LinearGradientBrush x:Key="PlayOrbRim" StartPoint="0,0" EndPoint="1,1">
+                            <GradientStop Color="#CCFFFFFF" Offset="0" />
+                            <GradientStop Color="#26FFFFFF" Offset="1" />
+                        </LinearGradientBrush>
+                        <LinearGradientBrush x:Key="PlayOrbSheen" StartPoint="0,0" EndPoint="0,1">
+                            <GradientStop Color="#59FFFFFF" Offset="0" />
+                            <GradientStop Color="#00FFFFFF" Offset="0.55" />
+                        </LinearGradientBrush>
+                        <SolidColorBrush x:Key="PlayOrbGlyph" Color="#FFFFFFFF" />
+                        <SolidColorBrush x:Key="SliderThumbBorderBrush" Color="Transparent" />
+                        <SolidColorBrush x:Key="SliderTrackFill" Color="#26000000" />
+                        <SolidColorBrush x:Key="SliderTrackFillPointerOver" Color="#33000000" />
+                        <SolidColorBrush x:Key="SliderTrackFillPressed" Color="#33000000" />
+                        <SolidColorBrush x:Key="SliderTrackValueFill" Color="#E6101014" />
+                        <SolidColorBrush x:Key="SliderTrackValueFillPointerOver" Color="#FF101014" />
+                        <SolidColorBrush x:Key="SliderTrackValueFillPressed" Color="#FF101014" />
+                        <SolidColorBrush x:Key="SliderThumbBackground" Color="#FFFFFFFF" />
+                        <SolidColorBrush x:Key="SliderThumbBackgroundPointerOver" Color="#FFFFFFFF" />
+                        <SolidColorBrush x:Key="SliderThumbBackgroundPressed" Color="#FFFFFFFF" />
+                        <SolidColorBrush x:Key="SliderOuterThumbBackground" Color="Transparent" />
+                    </ResourceDictionary>
+                    <ResourceDictionary x:Key="HighContrast">
+                        <SolidColorBrush x:Key="GlassText" Color="{ThemeResource SystemColorWindowTextColor}" />
+                        <SolidColorBrush x:Key="GlassTextSecondary" Color="{ThemeResource SystemColorWindowTextColor}" />
+                        <SolidColorBrush x:Key="GlassTextTertiary" Color="{ThemeResource SystemColorWindowTextColor}" />
+                        <SolidColorBrush x:Key="GlassSolidPlate" Color="{ThemeResource SystemColorWindowColor}" />
+                        <SolidColorBrush x:Key="MenuGlassFill" Color="{ThemeResource SystemColorWindowColor}" />
+                        <SolidColorBrush x:Key="MenuGlassLine" Color="{ThemeResource SystemColorWindowTextColor}" />
+                        <!-- Glyphs stay on the Window colour; hover/press show as a Highlight ring instead of a fill. -->
+                        <SolidColorBrush x:Key="GlassHover" Color="{ThemeResource SystemColorWindowColor}" />
+                        <SolidColorBrush x:Key="GlassPressed" Color="{ThemeResource SystemColorWindowColor}" />
+                        <SolidColorBrush x:Key="GlassHoverStroke" Color="{ThemeResource SystemColorHighlightColor}" />
+                        <SolidColorBrush x:Key="ArtPlaceholderFill" Color="{ThemeResource SystemColorWindowColor}" />
+                        <SolidColorBrush x:Key="GlassOuterLine" Color="{ThemeResource SystemColorWindowTextColor}" />
+                        <SolidColorBrush x:Key="PlayOrbFill" Color="{ThemeResource SystemColorButtonFaceColor}" />
+                        <SolidColorBrush x:Key="PlayOrbGlyph" Color="{ThemeResource SystemColorButtonTextColor}" />
+                        <SolidColorBrush x:Key="PlayOrbSheen" Color="Transparent" />
+                        <SolidColorBrush x:Key="PlayOrbRim" Color="{ThemeResource SystemColorButtonTextColor}" />
+                    </ResourceDictionary>
+                </ResourceDictionary.ThemeDictionaries>
+
+                <FontFamily x:Key="Icons">Segoe Fluent Icons</FontFamily>
+                <!-- Hairline sliders: a 3 DIP line and a small white dot, with a 24 DIP hit band. -->
+                <x:Double x:Key="SliderTrackThemeHeight">3</x:Double>
+                <x:Double x:Key="SliderHorizontalThumbWidth">12</x:Double>
+                <x:Double x:Key="SliderHorizontalThumbHeight">12</x:Double>
+                <x:Double x:Key="SliderInnerThumbWidth">12</x:Double>
+                <x:Double x:Key="SliderInnerThumbHeight">12</x:Double>
+                <x:Double x:Key="SliderPreContentMargin">10</x:Double>
+                <x:Double x:Key="SliderPostContentMargin">10</x:Double>
+                <x:Double x:Key="SliderHorizontalHeight">24</x:Double>
+
+                <!-- Round glass button: no chrome at rest, a soft glass disc on hover, press dips in. -->
+                <Style x:Key="GlassIconButton" TargetType="Button">
+                    <Setter Property="Width" Value="40" />
+                    <Setter Property="Height" Value="40" />
+                    <Setter Property="Padding" Value="0" />
+                    <Setter Property="Foreground" Value="{ThemeResource GlassText}" />
+                    <Setter Property="FontFamily" Value="{StaticResource Icons}" />
+                    <Setter Property="FontSize" Value="16" />
+                    <Setter Property="UseSystemFocusVisuals" Value="True" />
+                    <Setter Property="FocusVisualMargin" Value="-2" />
+                    <Setter Property="CornerRadius" Value="999" /> <!-- the system focus ring follows the round disc -->
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="Button">
+                                <Grid x:Name="RootGrid" Background="Transparent">
+                                    <Ellipse x:Name="Disc" Fill="Transparent" StrokeThickness="2" />
+                                    <ContentPresenter x:Name="Content"
+                                                      HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                      Content="{TemplateBinding Content}"
+                                                      Foreground="{TemplateBinding Foreground}" />
+                                    <VisualStateManager.VisualStateGroups>
+                                        <VisualStateGroup x:Name="CommonStates">
+                                            <VisualState x:Name="Normal" />
+                                            <VisualState x:Name="PointerOver">
+                                                <VisualState.Setters>
+                                                    <Setter Target="Disc.Fill" Value="{ThemeResource GlassHover}" />
+                                                    <Setter Target="Disc.Stroke" Value="{ThemeResource GlassHoverStroke}" />
+                                                </VisualState.Setters>
+                                            </VisualState>
+                                            <VisualState x:Name="Pressed">
+                                                <VisualState.Setters>
+                                                    <Setter Target="Disc.Fill" Value="{ThemeResource GlassPressed}" />
+                                                    <Setter Target="Disc.Stroke" Value="{ThemeResource GlassHoverStroke}" />
+                                                    <Setter Target="Content.Opacity" Value="0.8" />
+                                                </VisualState.Setters>
+                                            </VisualState>
+                                            <VisualState x:Name="Disabled">
+                                                <VisualState.Setters>
+                                                    <Setter Target="Content.Opacity" Value="0.35" />
+                                                </VisualState.Setters>
+                                            </VisualState>
+                                        </VisualStateGroup>
+                                    </VisualStateManager.VisualStateGroups>
+                                </Grid>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+
+                <Style x:Key="SmallGlassIconButton" TargetType="Button" BasedOn="{StaticResource GlassIconButton}">
+                    <Setter Property="Width" Value="32" />
+                    <Setter Property="Height" Value="32" />
+                    <Setter Property="FontSize" Value="14" />
+                    <Setter Property="Foreground" Value="{ThemeResource GlassTextSecondary}" />
+                </Style>
+
+                <!-- Glass pill: the same no-chrome-at-rest language as the icon buttons, stretched around a label. -->
+                <Style x:Key="GlassPillButton" TargetType="Button">
+                    <Setter Property="Height" Value="32" />
+                    <Setter Property="Padding" Value="10,0,9,0" />
+                    <Setter Property="Foreground" Value="{ThemeResource GlassTextSecondary}" />
+                    <Setter Property="UseSystemFocusVisuals" Value="True" />
+                    <Setter Property="FocusVisualMargin" Value="-2" />
+                    <Setter Property="CornerRadius" Value="16" />
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="Button">
+                                <Grid x:Name="RootGrid" Background="Transparent">
+                                    <Border x:Name="Pill" CornerRadius="16" BorderThickness="1" Background="Transparent" BorderBrush="Transparent" />
+                                    <ContentPresenter x:Name="Content" Padding="{TemplateBinding Padding}"
+                                                      HorizontalAlignment="Stretch" VerticalAlignment="Center"
+                                                      Content="{TemplateBinding Content}"
+                                                      Foreground="{TemplateBinding Foreground}" />
+                                    <VisualStateManager.VisualStateGroups>
+                                        <VisualStateGroup x:Name="CommonStates">
+                                            <VisualState x:Name="Normal" />
+                                            <VisualState x:Name="PointerOver">
+                                                <VisualState.Setters>
+                                                    <Setter Target="Pill.Background" Value="{ThemeResource GlassHover}" />
+                                                    <Setter Target="Pill.BorderBrush" Value="{ThemeResource GlassHoverStroke}" />
+                                                </VisualState.Setters>
+                                            </VisualState>
+                                            <VisualState x:Name="Pressed">
+                                                <VisualState.Setters>
+                                                    <Setter Target="Pill.Background" Value="{ThemeResource GlassPressed}" />
+                                                    <Setter Target="Pill.BorderBrush" Value="{ThemeResource GlassHoverStroke}" />
+                                                    <Setter Target="Content.Opacity" Value="0.8" />
+                                                </VisualState.Setters>
+                                            </VisualState>
+                                            <VisualState x:Name="Disabled">
+                                                <VisualState.Setters>
+                                                    <Setter Target="Content.Opacity" Value="0.35" />
+                                                </VisualState.Setters>
+                                            </VisualState>
+                                        </VisualStateGroup>
+                                    </VisualStateManager.VisualStateGroups>
+                                </Grid>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+
+                <Style x:Key="OutputMenuPresenter" TargetType="MenuFlyoutPresenter">
+                    <Setter Property="CornerRadius" Value="14" />
+                    <Setter Property="MaxWidth" Value="300" />
+                    <!-- In-window acrylic has nothing to blur in this transparent window: a near-opaque plate keeps the list legible. -->
+                    <Setter Property="Background" Value="{ThemeResource MenuGlassFill}" />
+                    <Setter Property="BorderBrush" Value="{ThemeResource MenuGlassLine}" />
+                    <Setter Property="BorderThickness" Value="1" />
+                </Style>
+            </ResourceDictionary>
+        </Grid.Resources>
+
+        <!-- The card. Everything inside slides in from the screen edge as one sheet of glass. -->
+        <!-- Where focus rests after the one start-up activation (PrimeInput): the panel is never the foreground window,
+             so no keyboard reaches it, and a system focus rectangle on the first button would only be a stray mark. -->
+        <ContentControl x:Name="FocusSink" Width="0" Height="0" IsTabStop="True" UseSystemFocusVisuals="False"
+                        AutomationProperties.AccessibilityView="Raw" />
+
+        <Grid x:Name="Card" Width="360" Height="624" Margin="8,8,0,0" HorizontalAlignment="Left" VerticalAlignment="Top">
+
+            <!-- 1. Live desktop blur. -->
+            <SystemBackdropElement x:Name="Backdrop" CornerRadius="28">
+                <SystemBackdropElement.SystemBackdrop>
+                    <glass:PinnedAcrylicBackdrop x:Name="GlassBackdrop" />
+                </SystemBackdropElement.SystemBackdrop>
+            </SystemBackdropElement>
+
+            <!-- Solid plate when the glass must not be glass: high contrast, or Windows transparency effects off. -->
+            <Border x:Name="SolidPlate" CornerRadius="28" Background="{ThemeResource GlassSolidPlate}" Visibility="Collapsed" IsHitTestVisible="False" />
+
+            <!-- 2. Colour of the music bleeding through the glass: two layers cross-fade on track change. -->
+            <Border x:Name="WashA" CornerRadius="28" Opacity="0" IsHitTestVisible="False" />
+            <Border x:Name="WashB" CornerRadius="28" Opacity="0" IsHitTestVisible="False" />
+
+            <!-- 3. Specular band: light caught by the top of the glass. -->
+            <Border x:Name="Specular" CornerRadius="28" IsHitTestVisible="False">
+                <Border.Background>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                        <GradientStop Color="#24FFFFFF" Offset="0" />
+                        <GradientStop Color="#08FFFFFF" Offset="0.12" />
+                        <GradientStop Color="#00FFFFFF" Offset="0.3" />
+                    </LinearGradientBrush>
+                </Border.Background>
+            </Border>
+
+            <!-- 4. Outer separation line + 5. rim of light (bright top-left, warm bottom-right). -->
+            <Border CornerRadius="28" BorderThickness="1" BorderBrush="{ThemeResource GlassOuterLine}" IsHitTestVisible="False" />
+            <Border x:Name="Rim" CornerRadius="27" BorderThickness="1.25" Margin="1" IsHitTestVisible="False">
+                <Border.BorderBrush>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                        <GradientStop Color="#A6FFFFFF" Offset="0" />
+                        <GradientStop Color="#26FFFFFF" Offset="0.28" />
+                        <GradientStop Color="#0DFFFFFF" Offset="0.62" />
+                        <GradientStop Color="#4DFFF4E6" Offset="1" />
+                    </LinearGradientBrush>
+                </Border.BorderBrush>
+            </Border>
+
+            <!-- Content: art, title, progress, transport, volume, utility row (per the direction contract). -->
+            <Grid Padding="28,28,28,20">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <!-- Cover art: a tinted shadow underneath, the live spectrum haloing it (composition, drawn in code),
+                     then the art (or a quiet placeholder). -->
+                <Grid x:Name="ArtStage" Grid.Row="0" Width="304" Height="304">
+                    <Grid x:Name="ArtShadowHost" />
+                    <Grid x:Name="SpectrumHost" IsHitTestVisible="False" AutomationProperties.AccessibilityView="Raw" />
+                    <Border x:Name="ArtFrame" CornerRadius="18" Background="{ThemeResource ArtPlaceholderFill}">
+                        <Grid>
+                            <FontIcon x:Name="ArtPlaceholder" FontFamily="{StaticResource Icons}" Glyph="&#xEC4F;" FontSize="72"
+                                      Foreground="{ThemeResource GlassTextTertiary}" AutomationProperties.AccessibilityView="Raw" />
+                            <Image x:Name="ArtImage" Stretch="UniformToFill" AutomationProperties.AccessibilityView="Raw" />
+                        </Grid>
+                    </Border>
+                </Grid>
+
+                <!-- Title / artist. While music plays the art shrinks to 80 % and the spectrum fills the space it leaves. -->
+                <StackPanel Grid.Row="1" Margin="0,24,0,0" Spacing="1">
+                    <TextBlock x:Name="TitleText" Text="Nothing playing" FontSize="20" FontWeight="SemiBold"
+                               CharacterSpacing="-10" TextTrimming="CharacterEllipsis" MaxLines="1"
+                               Foreground="{ThemeResource GlassText}" />
+                    <TextBlock x:Name="ArtistText" Text="Open Spotify to start" FontSize="14" FontWeight="Medium"
+                               TextTrimming="CharacterEllipsis" MaxLines="1"
+                               Foreground="{ThemeResource GlassTextSecondary}" />
+                </StackPanel>
+
+                <!-- Progress hairline with times tucked under it -->
+                <Grid Grid.Row="2" Margin="0,10,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Slider x:Name="ProgressSlider" Minimum="0" Maximum="1000" Value="0" StepFrequency="1" IsThumbToolTipEnabled="False"
+                            AutomationProperties.Name="Track progress" />
+                    <TextBlock x:Name="ElapsedText" Typography.NumeralAlignment="Tabular" Grid.Row="1" Margin="0,-2,0,0" Text="0:00" FontSize="12" FontWeight="Medium"
+                               Foreground="{ThemeResource GlassTextTertiary}" />
+                    <TextBlock x:Name="RemainingText" Typography.NumeralAlignment="Tabular" Grid.Row="1" Margin="0,-2,0,0" Text="0:00" FontSize="12" FontWeight="Medium" HorizontalAlignment="Right"
+                               Foreground="{ThemeResource GlassTextTertiary}" />
+                </Grid>
+
+                <!-- Transport: prev, the glass play orb, next -->
+                <StackPanel Grid.Row="3" Margin="0,8,0,0" Orientation="Horizontal" HorizontalAlignment="Center" Spacing="22">
+                    <Button x:Name="PrevButton" Style="{StaticResource GlassIconButton}" Width="48" Height="48" FontSize="20" VerticalAlignment="Center"
+                            Content="&#xE892;" ToolTipService.ToolTip="Previous track" AutomationProperties.Name="Previous track" />
+                    <Button x:Name="PlayButton" Width="64" Height="64" Padding="0" Background="{ThemeResource PlayOrbFill}"
+                            AutomationProperties.Name="Play or pause" ToolTipService.ToolTip="Play / Pause">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <!-- Glass orb: the album colour (set in code) under a sheen and a rim of light. -->
+                                <Grid x:Name="RootGrid">
+                                    <Ellipse x:Name="Orb" Fill="{TemplateBinding Background}" />
+                                    <Ellipse x:Name="Sheen" Fill="{ThemeResource PlayOrbSheen}" Opacity="0.75" IsHitTestVisible="False" />
+
+                                    <Ellipse x:Name="OrbRim" Stroke="{ThemeResource PlayOrbRim}" StrokeThickness="1" IsHitTestVisible="False" />
+
+                                    <Ellipse x:Name="FocusRing" StrokeThickness="2" IsHitTestVisible="False" />
+                                    <ContentPresenter x:Name="Content" HorizontalAlignment="Center" VerticalAlignment="Center" Content="{TemplateBinding Content}" />
+                                    <VisualStateManager.VisualStateGroups>
+                                        <VisualStateGroup x:Name="CommonStates">
+                                            <VisualState x:Name="Normal" />
+                                            <VisualState x:Name="PointerOver">
+                                                <VisualState.Setters>
+                                                    <Setter Target="Sheen.Opacity" Value="1" />
+                                                    <Setter Target="FocusRing.Stroke" Value="{ThemeResource GlassHoverStroke}" />
+                                                </VisualState.Setters>
+                                            </VisualState>
+                                            <VisualState x:Name="Pressed">
+                                                <VisualState.Setters>
+                                                    <Setter Target="RootGrid.Opacity" Value="0.85" />
+                                                    <Setter Target="FocusRing.Stroke" Value="{ThemeResource GlassHoverStroke}" />
+                                                </VisualState.Setters>
+                                            </VisualState>
+                                            <VisualState x:Name="Disabled">
+                                                <VisualState.Setters>
+                                                    <Setter Target="RootGrid.Opacity" Value="0.4" />
+                                                </VisualState.Setters>
+                                            </VisualState>
+                                        </VisualStateGroup>
+                                    </VisualStateManager.VisualStateGroups>
+                                </Grid>
+                            </ControlTemplate>
+                        </Button.Template>
+                        <FontIcon x:Name="PlayGlyph" FontFamily="{StaticResource Icons}" Glyph="&#xE768;" FontSize="24" Foreground="{ThemeResource PlayOrbGlyph}" Margin="2,0,0,0" />
+                    </Button>
+                    <Button x:Name="NextButton" Style="{StaticResource GlassIconButton}" Width="48" Height="48" FontSize="20" VerticalAlignment="Center"
+                            Content="&#xE893;" ToolTipService.ToolTip="Next track" AutomationProperties.Name="Next track" />
+                </StackPanel>
+
+                <!-- Volume -->
+                <Grid Grid.Row="4" Margin="0,6,0,0" ColumnSpacing="10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Button x:Name="MuteButton" Style="{StaticResource SmallGlassIconButton}" Margin="-6,0,0,0" Content="&#xE993;"
+                            ToolTipService.ToolTip="Mute" AutomationProperties.Name="Mute" />
+                    <Slider x:Name="VolumeSlider" Grid.Column="1" Minimum="0" Maximum="100" Value="0" StepFrequency="1" VerticalAlignment="Center"
+                            IsThumbToolTipEnabled="False" AutomationProperties.Name="System volume" />
+                    <TextBlock x:Name="VolumeText" Typography.NumeralAlignment="Tabular" Grid.Column="2" Text="" Width="26" TextAlignment="Right" VerticalAlignment="Center"
+                               FontSize="12" FontWeight="Medium" Foreground="{ThemeResource GlassTextTertiary}" />
+                </Grid>
+
+                <!-- Utility row: shuffle, repeat, heart, where the sound goes (output picker), and the lock at the far right. -->
+                <Grid Grid.Row="5" VerticalAlignment="Bottom" ColumnSpacing="4">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Button x:Name="ShuffleButton" Style="{StaticResource SmallGlassIconButton}" Margin="-6,0,0,0"
+                            Content="&#xE8B1;" ToolTipService.ToolTip="Shuffle" AutomationProperties.Name="Shuffle" />
+                    <Button x:Name="RepeatButton" Grid.Column="1" Style="{StaticResource SmallGlassIconButton}"
+                            Content="&#xE8EE;" ToolTipService.ToolTip="Repeat" AutomationProperties.Name="Repeat" />
+                    <Button x:Name="LikeButton" Grid.Column="2" Visibility="Collapsed" Style="{StaticResource SmallGlassIconButton}"
+                            Content="&#xEB51;" ToolTipService.ToolTip="Like" AutomationProperties.Name="Like" />
+                    <!-- Output device: shows where the sound is going; a click lists the other outputs to switch to. -->
+                    <Button x:Name="OutputButton" Grid.Column="3" Margin="8,0,0,0" HorizontalAlignment="Right" VerticalAlignment="Center"
+                            Style="{StaticResource GlassPillButton}"
+                            ToolTipService.ToolTip="Audio output" AutomationProperties.Name="Audio output">
+                        <Button.Flyout>
+                            <MenuFlyout x:Name="OutputMenu" Placement="TopEdgeAlignedRight" ShouldConstrainToRootBounds="True"
+                                        MenuFlyoutPresenterStyle="{StaticResource OutputMenuPresenter}" />
+                        </Button.Flyout>
+                        <Grid ColumnSpacing="7">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <FontIcon x:Name="OutputGlyph" FontFamily="{StaticResource Icons}" Glyph="&#xE7F5;" FontSize="14"
+                                      AutomationProperties.AccessibilityView="Raw" />
+                            <TextBlock x:Name="OutputText" Grid.Column="1" Text="" FontSize="12" FontWeight="Medium"
+                                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxLines="1" />
+                            <FontIcon Grid.Column="2" FontFamily="{StaticResource Icons}" Glyph="&#xE70E;" FontSize="8"
+                                      Foreground="{ThemeResource GlassTextTertiary}" AutomationProperties.AccessibilityView="Raw" />
+                        </Grid>
+                    </Button>
+                    <Button x:Name="LockButton" Grid.Column="4" Style="{StaticResource SmallGlassIconButton}" Margin="0,0,-6,0"
+                            Content="&#xE785;" ToolTipService.ToolTip="Lock panel" AutomationProperties.Name="Lock panel" />
+                </Grid>
+            </Grid>
+        </Grid>
+    </Grid>
+</Window>
