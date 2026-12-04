@@ -1,9 +1,9 @@
 using System.Numerics;
 using System.Runtime.InteropServices.WindowsRuntime;
-using CoolMediaPlayer.Core;
-using CoolMediaPlayer.Core.Audio;
-using CoolMediaPlayer.Core.Media;
-using CoolMediaPlayer.Glass;
+using NowPlayingPanel.Core;
+using NowPlayingPanel.Core.Audio;
+using NowPlayingPanel.Core.Media;
+using NowPlayingPanel.Glass;
 using Microsoft.UI;
 using Microsoft.UI.Composition;
 using Microsoft.UI.Dispatching;
@@ -17,7 +17,7 @@ using Windows.Storage.Streams;
 using Windows.UI;
 using Windows.UI.ViewManagement;
 
-namespace CoolMediaPlayer;
+namespace NowPlayingPanel;
 
 /// <summary>Puts media and volume state on the glass, and turns clicks into commands.</summary>
 public sealed partial class PanelWindow
@@ -97,7 +97,7 @@ public sealed partial class PanelWindow
     public void SetLocked(bool locked)
     {
         LockButton.Content = locked ? GlyphLock : GlyphUnlock;
-        var label = locked ? "Sblocca il pannello" : "Blocca il pannello";
+        var label = locked ? "Unlock panel" : "Lock panel";
         ToolTipService.SetToolTip(LockButton, label);
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(LockButton, label);
     }
@@ -109,12 +109,12 @@ public sealed partial class PanelWindow
         _snap = s;
         bool has = s is not null;
 
-        TitleText.Text = !has ? "Niente in riproduzione" : string.IsNullOrWhiteSpace(s!.Title) ? "Brano sconosciuto" : s.Title;
-        ArtistText.Text = !has ? "Apri Spotify per iniziare" : s!.Artist;
+        TitleText.Text = !has ? "Nothing playing" : string.IsNullOrWhiteSpace(s!.Title) ? "Unknown track" : s.Title;
+        ArtistText.Text = !has ? "Open Spotify to start" : s!.Artist;
 
         bool playing = s?.State == PlaybackState.Playing;
         PlayGlyph.Glyph = playing ? GlyphPause : GlyphPlay;
-        var playLabel = !has ? "Apri Spotify" : playing ? "Pausa" : "Riproduci";
+        var playLabel = !has ? "Open Spotify" : playing ? "Pause" : "Play";
         ToolTipService.SetToolTip(PlayButton, playLabel);
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(PlayButton, playLabel);
 
@@ -140,9 +140,9 @@ public sealed partial class PanelWindow
     private void RefreshToggles()
     {
         if (ShuffleButton is null) return; // theme applied before binding is wired
-        SetToggle(ShuffleButton, _snap?.Shuffle == true, "Riproduzione casuale");
+        SetToggle(ShuffleButton, _snap?.Shuffle == true, "Shuffle");
         SetToggle(RepeatButton, _snap?.Repeat is RepeatMode.List or RepeatMode.Track,
-            _snap?.Repeat == RepeatMode.Track ? "Ripeti brano" : "Ripeti");
+            _snap?.Repeat == RepeatMode.Track ? "Repeat track" : "Repeat");
     }
 
     private void SetToggle(Button b, bool active, string label)
@@ -150,7 +150,7 @@ public sealed partial class PanelWindow
         // Inactive: back to the style's theme brush (a stored brush would go stale on a theme switch).
         if (active) b.Foreground = new SolidColorBrush(ToggleInk(_accent));
         else b.ClearValue(Control.ForegroundProperty);
-        var text = active ? $"{label}: attiva" : label;
+        var text = active ? $"{label}: on" : label;
         ToolTipService.SetToolTip(b, text);
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(b, text);
     }
@@ -366,7 +366,7 @@ public sealed partial class PanelWindow
         }
         VolumeText.Text = v.Available ? (v.Muted ? "0" : pct.ToString()) : "";
         MuteButton.Content = v.Muted || pct == 0 ? "" : pct < 34 ? "" : pct < 67 ? "" : "";
-        var label = v.Muted ? "Riattiva audio" : "Disattiva audio";
+        var label = v.Muted ? "Unmute" : "Mute";
         ToolTipService.SetToolTip(MuteButton, label);
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(MuteButton, label);
         ApplyOutput(v);

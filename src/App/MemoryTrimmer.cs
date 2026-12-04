@@ -1,7 +1,7 @@
 using Microsoft.UI.Dispatching;
-using static CoolMediaPlayer.Native.Win32;
+using static NowPlayingPanel.Native.Win32;
 
-namespace CoolMediaPlayer;
+namespace NowPlayingPanel;
 
 /// <summary>
 /// Gives memory back while the panel sits hidden. The managed heap is tiny, so the GC rarely runs on its own,

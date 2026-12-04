@@ -12,11 +12,11 @@ delegated: C# .NET 10 + WinUI 3 (Windows App SDK 2.7, unpackaged, self-contained
 
 ## Users
 
-A single user (the owner), on their own Windows 11 PC, single monitor. They listen to Spotify (Premium) while working in other apps and want to see and control playback without switching windows.
+People on a Windows 11 PC who listen to Spotify (or any other player) while working in other apps and want to see and control playback without switching windows.
 
 ## Product Purpose
 
-A personal, always-resident "now playing" panel. It is invisible until the cursor rests on the right screen edge, then emerges from that edge. It shows what is playing (Spotify first, otherwise any other playing source) and lets the user control it instantly, without ever stealing focus from the app they are working in. Success: it feels like part of the desktop, not like an application window.
+An always-resident "now playing" panel. It is invisible until the cursor rests on the right screen edge, then emerges from that edge. It shows what is playing (Spotify first, otherwise any other playing source) and lets the user control it instantly, without ever stealing focus from the app they are working in. Success: it feels like part of the desktop, not like an application window.
 
 ## Positioning
 
@@ -33,9 +33,9 @@ Not a window and not a mini player: a surface that belongs to the screen edge. N
 
 - v1 (Windows media APIs): cover art, title and artist, progress bar with seek, play/pause, next, previous, and system master volume with mute.
 - Shuffle and repeat toggles: through the Windows media API if Spotify exposes them, otherwise through the Spotify Web API.
-- "Like" (save to Spotify library): requires the Spotify Web API (milestone M8, Premium account available).
+- "Like" (save to Spotify library): requires the Spotify Web API (planned, not yet implemented).
 - The volume slider controls the system master volume, not Spotify's own volume.
-- UI language: Italian.
+- UI language: English.
 
 ## Brand Commitments
 

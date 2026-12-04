@@ -1,4 +1,4 @@
-using CoolMediaPlayer.Core.Audio;
+using NowPlayingPanel.Core.Audio;
 using Xunit.Abstractions;
 
 public class OutputDevicesTests(ITestOutputHelper output)
@@ -23,7 +23,7 @@ public class OutputDevicesTests(ITestOutputHelper output)
     [InlineData("   ")]
     public void No_device_reads_as_no_output(string? friendly)
     {
-        Assert.Equal("Nessuna uscita", OutputLabel.Parse(friendly).Name);
+        Assert.Equal("No output", OutputLabel.Parse(friendly).Name);
     }
 
     /// <summary>Read-only: lists the devices, never sets the default.</summary>

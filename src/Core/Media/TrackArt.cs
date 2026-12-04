@@ -1,4 +1,4 @@
-namespace CoolMediaPlayer.Core.Media;
+namespace NowPlayingPanel.Core.Media;
 
 /// <summary>
 /// Track identity and album-art retention. Apps (Spotify especially) often publish a track's text first and its

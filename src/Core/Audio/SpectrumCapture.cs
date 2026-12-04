@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 using NAudio.CoreAudioApi;
 using NAudio.Wave;
 
-namespace CoolMediaPlayer.Core.Audio;
+namespace NowPlayingPanel.Core.Audio;
 
 /// <summary>
 /// Listens to the music (WASAPI loopback, read-only: it never changes what is heard) and feeds a

@@ -1,21 +1,21 @@
-using CoolMediaPlayer.Core.Media;
+using NowPlayingPanel.Core.Media;
 using Windows.Media.Control;
 using Xunit.Abstractions;
 
-/// <summary>Skipped unless CMP_LIVE=1. Runs only when explicitly requested.</summary>
+/// <summary>Skipped unless NPP_LIVE=1. Runs only when explicitly requested.</summary>
 public sealed class LiveFactAttribute : FactAttribute
 {
     public LiveFactAttribute()
     {
-        if (Environment.GetEnvironmentVariable("CMP_LIVE") != "1")
-            Skip = "Live probe: set CMP_LIVE=1 to run.";
+        if (Environment.GetEnvironmentVariable("NPP_LIVE") != "1")
+            Skip = "Live probe: set NPP_LIVE=1 to run.";
     }
 }
 
 /// <summary>
 /// READ-ONLY probes against the real Windows media sessions. They list and observe; they never send
 /// play/pause/skip/seek and never touch volume.
-/// Run: set CMP_LIVE=1, then dotnet test --filter Category=live --logger "console;verbosity=detailed".
+/// Run: set NPP_LIVE=1, then dotnet test --filter Category=live --logger "console;verbosity=detailed".
 /// </summary>
 [Trait("Category", "live")]
 public class MediaLiveProbeTests(ITestOutputHelper output)

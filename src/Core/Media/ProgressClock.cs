@@ -1,4 +1,4 @@
-namespace CoolMediaPlayer.Core.Media;
+namespace NowPlayingPanel.Core.Media;
 
 /// <summary>Extrapolates the playback position between the (infrequent) timeline updates the OS delivers.</summary>
 public static class ProgressClock

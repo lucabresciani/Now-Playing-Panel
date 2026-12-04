@@ -1,7 +1,7 @@
-using CoolMediaPlayer.Core.Edge;
-using static CoolMediaPlayer.Core.Edge.EdgeAction;
+using NowPlayingPanel.Core.Edge;
+using static NowPlayingPanel.Core.Edge.EdgeAction;
 
-namespace CoolMediaPlayer.Tests.Edge;
+namespace NowPlayingPanel.Tests.Edge;
 
 public class EdgeRevealMachineTests
 {

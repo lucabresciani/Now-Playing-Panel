@@ -1,9 +1,9 @@
 using System.Diagnostics;
-using CoolMediaPlayer.Core.Edge;
+using NowPlayingPanel.Core.Edge;
 using Microsoft.UI.Dispatching;
-using static CoolMediaPlayer.Native.Win32;
+using static NowPlayingPanel.Native.Win32;
 
-namespace CoolMediaPlayer;
+namespace NowPlayingPanel;
 
 /// <summary>
 /// The poll loop behind the edge reveal: samples the cursor, monitor and fullscreen state,

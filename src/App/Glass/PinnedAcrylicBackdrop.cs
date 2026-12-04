@@ -4,7 +4,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Media;
 using Windows.UI;
 
-namespace CoolMediaPlayer.Glass;
+namespace NowPlayingPanel.Glass;
 
 /// <summary>
 /// Thin desktop acrylic that always renders in its "active" look.

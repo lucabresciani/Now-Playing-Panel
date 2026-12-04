@@ -1,4 +1,4 @@
-namespace CoolMediaPlayer.Core.Media;
+namespace NowPlayingPanel.Core.Media;
 
 public enum PlaybackState { Unknown, Stopped, Paused, Playing, Changing, Opened, Closed }
 

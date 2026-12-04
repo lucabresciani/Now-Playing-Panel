@@ -1,7 +1,7 @@
-using CoolMediaPlayer.Core.Edge;
-using static CoolMediaPlayer.Native.Win32;
+using NowPlayingPanel.Core.Edge;
+using static NowPlayingPanel.Native.Win32;
 
-namespace CoolMediaPlayer;
+namespace NowPlayingPanel;
 
 /// <summary>Samples the foreground window and shell state; <see cref="FullscreenClassifier"/> makes the call.</summary>
 internal static class FullscreenGuard

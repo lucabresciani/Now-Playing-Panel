@@ -1,13 +1,13 @@
-using CoolMediaPlayer.Core;
+using NowPlayingPanel.Core;
 using Microsoft.Win32;
 
-namespace CoolMediaPlayer;
+namespace NowPlayingPanel;
 
 /// <summary>Launch at Windows sign-in through the per-user Run key.</summary>
 internal static class StartupManager
 {
     private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
-    private const string ValueName = "CoolMediaPlayer";
+    private const string ValueName = "NowPlayingPanel";
 
     /// <summary>Development builds never register themselves, so a stale bin\Debug path can't end up in Run.</summary>
     public static bool IsDevBuild => Environment.ProcessPath?.Contains(@"\bin\", StringComparison.OrdinalIgnoreCase) == true;

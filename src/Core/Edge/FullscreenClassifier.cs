@@ -1,4 +1,4 @@
-namespace CoolMediaPlayer.Core.Edge;
+namespace NowPlayingPanel.Core.Edge;
 
 /// <summary>Decides whether a fullscreen app/game/presentation owns the screen, so the edge panel stays out of the way.</summary>
 public static class FullscreenClassifier

@@ -1,15 +1,15 @@
 using System.Numerics;
-using CoolMediaPlayer.Core.Edge;
-using CoolMediaPlayer.Native;
+using NowPlayingPanel.Core.Edge;
+using NowPlayingPanel.Native;
 using Microsoft.UI.Composition;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Media;
 using Windows.Graphics;
 using Windows.UI.ViewManagement;
-using static CoolMediaPlayer.Native.Win32;
+using static NowPlayingPanel.Native.Win32;
 
-namespace CoolMediaPlayer;
+namespace NowPlayingPanel;
 
 /// <summary>
 /// The edge panel window. The OS window never moves while shown: it is parked against the right
@@ -102,8 +102,8 @@ public sealed partial class PanelWindow : Window
         if (previous != 0 && previous != Hwnd) SetForegroundWindow(previous);
     }
 
-    /// <summary>Test hook (CMP_OFFSCREEN): place the window outside every monitor.</summary>
-    private static readonly bool OffscreenForTests = Environment.GetEnvironmentVariable("CMP_OFFSCREEN") == "1";
+    /// <summary>Test hook (NPP_OFFSCREEN): place the window outside every monitor.</summary>
+    private static readonly bool OffscreenForTests = Environment.GetEnvironmentVariable("NPP_OFFSCREEN") == "1";
 
     private static Vector3 Offscreen => new((float)(CardWidth + EdgeGap + 8), 0, 0);
 

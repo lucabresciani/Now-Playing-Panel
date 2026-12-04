@@ -1,11 +1,11 @@
-using CoolMediaPlayer.Core;
+using NowPlayingPanel.Core;
 
 public class SettingsStoreTests
 {
     [Fact]
     public void RoundTripsAllFields()
     {
-        var path = Path.Combine(Path.GetTempPath(), $"cmp-{Guid.NewGuid():N}", "settings.json");
+        var path = Path.Combine(Path.GetTempPath(), $"npp-{Guid.NewGuid():N}", "settings.json");
         var store = new SettingsStore(path);
         var s = new Settings { Locked = true, StartAtLogin = false, DwellMs = 123, HideDelayMs = 456, GlassMode = GlassMode.Refraction };
         store.Save(s);
@@ -16,7 +16,7 @@ public class SettingsStoreTests
     [Fact]
     public void MissingOrCorruptFileGivesDefaults()
     {
-        var path = Path.Combine(Path.GetTempPath(), $"cmp-{Guid.NewGuid():N}.json");
+        var path = Path.Combine(Path.GetTempPath(), $"npp-{Guid.NewGuid():N}.json");
         Assert.Equal(new Settings(), new SettingsStore(path).Load());
         File.WriteAllText(path, "{ not json");
         Assert.Equal(new Settings(), new SettingsStore(path).Load());

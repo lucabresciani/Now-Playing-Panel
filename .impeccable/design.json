@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "generatedAt": "2026-12-03T00:00:00Z",
-  "title": "Design System: Cool Media Player",
+  "title": "Design System: Now Playing Panel",
   "extensions": {
     "colorMeta": {
       "art-neutral": { "role": "primary", "displayName": "Slate Neutral", "canonical": "Color.FromArgb(255,110,120,150) in Glass/ArtColor.cs", "tonalRamp": ["#1B1E27", "#2B303F", "#3D4458", "#525A73", "#6E7896", "#8E97B0", "#B4BACB", "#E4E7EE"] },
@@ -69,7 +69,7 @@
       "kind": "button",
       "refersTo": "button-glass-icon",
       "description": "40 DIP round button, no chrome at rest, glass disc on hover, darker disc and dip on press. 48 DIP for previous/next.",
-      "html": "<button class=\"ds-glass-btn\" aria-label=\"Brano successivo\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.3\"><path d=\"M4 3.5v13l10-6.5z\"/><path d=\"M16.5 3.5v13\"/></svg></button>",
+      "html": "<button class=\"ds-glass-btn\" aria-label=\"Next track\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.3\"><path d=\"M4 3.5v13l10-6.5z\"/><path d=\"M16.5 3.5v13\"/></svg></button>",
       "css": ".ds-glass-btn { width: 48px; height: 48px; border: 0; border-radius: 9999px; background: transparent; color: #FFFFFF; display: grid; place-items: center; cursor: pointer; transition: background 0.1s, transform 0.14s; } .ds-glass-btn:hover { background: rgba(255,255,255,0.10); } .ds-glass-btn:active { background: rgba(255,255,255,0.18); transform: scale(0.92); } .ds-glass-btn:active svg { opacity: 0.8; } .ds-glass-btn:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 2px; } .ds-glass-btn:disabled { opacity: 0.35; } @media (prefers-reduced-motion: reduce) { .ds-glass-btn:active { transform: none; } }"
     },
     {
@@ -85,7 +85,7 @@
       "kind": "custom",
       "refersTo": "play-orb",
       "description": "64 DIP primary action: album colour deepened to a brightest channel of 120 at alpha E6, under a sheen and a 1 DIP rim of light.",
-      "html": "<button class=\"ds-orb\" aria-label=\"Pausa\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"1.4\"><rect x=\"6\" y=\"4\" width=\"4\" height=\"16\" rx=\"0.5\"/><rect x=\"14\" y=\"4\" width=\"4\" height=\"16\" rx=\"0.5\"/></svg></button>",
+      "html": "<button class=\"ds-orb\" aria-label=\"Pause\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"1.4\"><rect x=\"6\" y=\"4\" width=\"4\" height=\"16\" rx=\"0.5\"/><rect x=\"14\" y=\"4\" width=\"4\" height=\"16\" rx=\"0.5\"/></svg></button>",
       "css": ".ds-orb { position: relative; width: 64px; height: 64px; border-radius: 9999px; border: 1px solid transparent; background: linear-gradient(180deg, rgba(255,255,255,0.26) 0%, rgba(255,255,255,0) 55%) padding-box, rgba(88,96,120,0.9) padding-box, linear-gradient(135deg, rgba(255,255,255,0.8), rgba(255,255,255,0.15)) border-box; display: grid; place-items: center; cursor: pointer; transition: transform 0.14s, opacity 0.1s; } .ds-orb:hover { background: linear-gradient(180deg, rgba(255,255,255,0.35) 0%, rgba(255,255,255,0) 55%) padding-box, rgba(88,96,120,0.9) padding-box, linear-gradient(135deg, rgba(255,255,255,0.8), rgba(255,255,255,0.15)) border-box; } .ds-orb:active { opacity: 0.85; transform: scale(0.92); } .ds-orb:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 2px; } .ds-orb:disabled { opacity: 0.4; }"
     },
     {

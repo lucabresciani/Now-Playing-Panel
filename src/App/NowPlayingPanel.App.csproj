@@ -4,8 +4,13 @@
     <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
     <TargetPlatformMinVersion>10.0.19041.0</TargetPlatformMinVersion>
     <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
-    <RootNamespace>CoolMediaPlayer</RootNamespace>
-    <AssemblyName>CoolMediaPlayer</AssemblyName>
+    <RootNamespace>NowPlayingPanel</RootNamespace>
+    <AssemblyName>NowPlayingPanel</AssemblyName>
+    <Version>1.0.0</Version>
+    <Product>Now Playing Panel</Product>
+    <AssemblyTitle>Now Playing Panel</AssemblyTitle>
+    <Description>A glass now-playing panel that slides out of the screen edge.</Description>
+    <Copyright>Copyright (c) 2026 Luca Bresciani</Copyright>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon Condition="Exists('Assets\AppIcon.ico')">Assets\AppIcon.ico</ApplicationIcon>
     <Platforms>x64</Platforms>
@@ -36,7 +41,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Core\CoolMediaPlayer.Core.csproj" />
+    <ProjectReference Include="..\Core\NowPlayingPanel.Core.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

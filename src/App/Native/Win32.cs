@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace CoolMediaPlayer.Native;
+namespace NowPlayingPanel.Native;
 
 /// <summary>Hand-written Win32 interop. Only what the app actually calls.</summary>
 internal static partial class Win32

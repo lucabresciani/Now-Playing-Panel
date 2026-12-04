@@ -1,4 +1,4 @@
-namespace CoolMediaPlayer.Core.Media;
+namespace NowPlayingPanel.Core.Media;
 
 /// <summary>Chooses which media session the panel follows. Spotify first, then whatever is playing.</summary>
 public static class SessionPicker

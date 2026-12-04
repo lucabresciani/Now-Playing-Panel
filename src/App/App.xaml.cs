@@ -1,9 +1,9 @@
-using CoolMediaPlayer.Core;
-using CoolMediaPlayer.Core.Audio;
-using CoolMediaPlayer.Core.Media;
+using NowPlayingPanel.Core;
+using NowPlayingPanel.Core.Audio;
+using NowPlayingPanel.Core.Media;
 using Microsoft.UI.Xaml;
 
-namespace CoolMediaPlayer;
+namespace NowPlayingPanel;
 
 public partial class App : Application
 {

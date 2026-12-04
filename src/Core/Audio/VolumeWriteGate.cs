@@ -1,4 +1,4 @@
-namespace CoolMediaPlayer.Core.Audio;
+namespace NowPlayingPanel.Core.Audio;
 
 /// <summary>
 /// Throttles volume writes to ~60 Hz (the latest value always gets written) and recognises

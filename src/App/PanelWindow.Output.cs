@@ -1,9 +1,9 @@
-using CoolMediaPlayer.Core.Audio;
+using NowPlayingPanel.Core.Audio;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 
-namespace CoolMediaPlayer;
+namespace NowPlayingPanel;
 
 /// <summary>The output picker in the utility row: where the sound is going, and a menu to send it elsewhere.</summary>
 public sealed partial class PanelWindow
@@ -27,8 +27,8 @@ public sealed partial class PanelWindow
         OutputText.Text = label.Name;
         OutputGlyph.Glyph = label.IsHeadphones ? GlyphHeadphones : GlyphSpeakers;
         var tip = v.Available && !string.IsNullOrWhiteSpace(v.DeviceName)
-            ? $"Uscita audio: {v.DeviceName}. Clic per cambiarla"
-            : "Nessuna uscita audio. Clic per sceglierne una";
+            ? $"Audio output: {v.DeviceName}. Click to change it"
+            : "No audio output. Click to choose one";
         ToolTipService.SetToolTip(OutputButton, tip);
         AutomationProperties.SetName(OutputButton, tip);
     }
@@ -50,7 +50,7 @@ public sealed partial class PanelWindow
         OutputMenu.Items.Clear();
         if (outputs.Count == 0)
         {
-            OutputMenu.Items.Add(new MenuFlyoutItem { Text = "Nessuna uscita trovata", IsEnabled = false });
+            OutputMenu.Items.Add(new MenuFlyoutItem { Text = "No outputs found", IsEnabled = false });
             return;
         }
 

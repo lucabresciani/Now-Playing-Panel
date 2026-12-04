@@ -1,4 +1,4 @@
-using CoolMediaPlayer.Core.Audio;
+using NowPlayingPanel.Core.Audio;
 
 public class VolumeWriteGateTests
 {

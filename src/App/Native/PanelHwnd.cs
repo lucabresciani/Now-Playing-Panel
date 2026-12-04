@@ -1,7 +1,7 @@
-using CoolMediaPlayer.Core;
-using static CoolMediaPlayer.Native.Win32;
+using NowPlayingPanel.Core;
+using static NowPlayingPanel.Native.Win32;
 
-namespace CoolMediaPlayer.Native;
+namespace NowPlayingPanel.Native;
 
 /// <summary>
 /// Turns a WinUI window into a chrome-less, non-activating tool surface:

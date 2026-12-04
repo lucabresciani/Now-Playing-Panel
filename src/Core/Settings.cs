@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace CoolMediaPlayer.Core;
+namespace NowPlayingPanel.Core;
 
 public sealed record Settings
 {

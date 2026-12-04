@@ -1,13 +1,13 @@
 <Solution>
   <Folder Name="/src/" />
   <Folder Name="/src/App/">
-    <Project Path="src/App/CoolMediaPlayer.App.csproj" />
+    <Project Path="src/App/NowPlayingPanel.App.csproj" />
   </Folder>
   <Folder Name="/src/Core/">
-    <Project Path="src/Core/CoolMediaPlayer.Core.csproj" />
+    <Project Path="src/Core/NowPlayingPanel.Core.csproj" />
   </Folder>
   <Folder Name="/tests/" />
   <Folder Name="/tests/Core.Tests/">
-    <Project Path="tests/Core.Tests/CoolMediaPlayer.Tests.csproj" />
+    <Project Path="tests/Core.Tests/NowPlayingPanel.Tests.csproj" />
   </Folder>
 </Solution>

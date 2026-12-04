@@ -1,4 +1,4 @@
-namespace CoolMediaPlayer.Core.Audio;
+namespace NowPlayingPanel.Core.Audio;
 
 /// <summary>
 /// Turns a live stream of audio samples into a handful of log-spaced band levels (0..1) for the visualizer.

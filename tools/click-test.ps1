@@ -24,7 +24,7 @@ public static class CT {
 }
 '@
 [CT]::SetProcessDPIAware() | Out-Null
-$proc = Get-Process CoolMediaPlayer | Select-Object -First 1
+$proc = Get-Process NowPlayingPanel | Select-Object -First 1
 $orig = New-Object CT+POINT; [CT]::GetCursorPos([ref]$orig) | Out-Null
 $fgBefore = [CT]::GetForegroundWindow()
 [CT]::SetCursorPos(3071, 960) | Out-Null; Start-Sleep -Milliseconds 700
@@ -38,4 +38,4 @@ if ($visible) {
   "foreground unchanged: $([CT]::GetForegroundWindow() -eq $fgBefore)"
 }
 [CT]::SetCursorPos($orig.X, $orig.Y) | Out-Null
-Get-Content "$env:LOCALAPPDATA\CoolMediaPlayer\log.txt" -Tail 4
+Get-Content "$env:LOCALAPPDATA\NowPlayingPanel\log.txt" -Tail 4

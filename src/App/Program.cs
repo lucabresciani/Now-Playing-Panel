@@ -1,10 +1,10 @@
 using System.Diagnostics;
-using CoolMediaPlayer.Core;
+using NowPlayingPanel.Core;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.Windows.AppLifecycle;
 
-namespace CoolMediaPlayer;
+namespace NowPlayingPanel;
 
 /// <summary>Custom entry point: one instance only. Launching it again just shows the panel.</summary>
 public static class Program
@@ -15,12 +15,12 @@ public static class Program
         WinRT.ComWrappersSupport.InitializeComWrappers();
         Log.Info($"Launch (pid {Environment.ProcessId}, args: {string.Join(' ', args)})");
 
-        // A test instance with its own data dir (CMP_DATA_DIR) must not redirect into the user's real instance.
-        var key = Environment.GetEnvironmentVariable("CMP_DATA_DIR") is { Length: > 0 } dir
+        // A test instance with its own data dir (NPP_DATA_DIR) must not redirect into the user's real instance.
+        var key = Environment.GetEnvironmentVariable("NPP_DATA_DIR") is { Length: > 0 } dir
             // A stable hash: string.GetHashCode is randomized per process, so two launches would never meet.
-            ? "CoolMediaPlayer.Test." + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+            ? "NowPlayingPanel.Test." + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
                 System.Text.Encoding.UTF8.GetBytes(Path.GetFullPath(dir).TrimEnd('\\').ToUpperInvariant())))[..16]
-            : "CoolMediaPlayer.Main";
+            : "NowPlayingPanel.Main";
         var main = AppInstance.FindOrRegisterForKey(key);
         if (!main.IsCurrent)
         {

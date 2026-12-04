@@ -1,5 +1,5 @@
 using System.Runtime.InteropServices.WindowsRuntime;
-using CoolMediaPlayer.Core.Media;
+using NowPlayingPanel.Core.Media;
 using Windows.Foundation;
 using Windows.Storage.Streams;
 

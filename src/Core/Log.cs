@@ -1,4 +1,4 @@
-namespace CoolMediaPlayer.Core;
+namespace NowPlayingPanel.Core;
 
 /// <summary>Tiny append-only file logger. Thread-safe; never throws.</summary>
 public static class Log

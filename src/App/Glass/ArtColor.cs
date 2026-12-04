@@ -3,7 +3,7 @@ using Windows.Graphics.Imaging;
 using Windows.Storage.Streams;
 using Windows.UI;
 
-namespace CoolMediaPlayer.Glass;
+namespace NowPlayingPanel.Glass;
 
 /// <summary>Picks the colour the glass should borrow from a cover: saturated, mid-bright, never muddy.</summary>
 internal static class ArtColor

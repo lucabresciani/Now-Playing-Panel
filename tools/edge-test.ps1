@@ -22,7 +22,7 @@ public static class ET {
 '@
 [ET]::SetProcessDPIAware() | Out-Null
 $w = [ET]::GetSystemMetrics(0); $h = [ET]::GetSystemMetrics(1)
-$proc = Get-Process CoolMediaPlayer | Select-Object -First 1
+$proc = Get-Process NowPlayingPanel | Select-Object -First 1
 $orig = New-Object ET+POINT; [ET]::GetCursorPos([ref]$orig) | Out-Null
 function Visible { [ET]::AnyVisible([uint32]$proc.Id) }
 function Check($name, $expected) { $v = Visible; $ok = $v -eq $expected; "{0,-48} visible={1,-5} expected={2,-5} {3}" -f $name, $v, $expected, ($(if ($ok) {"PASS"} else {"FAIL"})) }

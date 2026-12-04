@@ -4,7 +4,7 @@ using Manager = Windows.Media.Control.GlobalSystemMediaTransportControlsSessionM
 using Session = Windows.Media.Control.GlobalSystemMediaTransportControlsSession;
 using Status = Windows.Media.Control.GlobalSystemMediaTransportControlsSessionPlaybackStatus;
 
-namespace CoolMediaPlayer.Core.Media;
+namespace NowPlayingPanel.Core.Media;
 
 /// <summary>
 /// Follows the Windows media sessions (GSMTC), picks one with <see cref="SessionPicker"/> and exposes it as
@@ -20,9 +20,9 @@ public sealed class MediaService : IAsyncDisposable
     /// title first and the thumbnail later, and do not always announce it.</summary>
     private static readonly TimeSpan[] ArtRetryDelays = [.. new[] { 0.5, 1, 2, 4, 8 }.Select(TimeSpan.FromSeconds)];
 
-    /// <summary>Test hook (CMP_FOLLOW_ONLY): follow only sessions whose app id contains this text.</summary>
+    /// <summary>Test hook (NPP_FOLLOW_ONLY): follow only sessions whose app id contains this text.</summary>
     private static readonly string? FollowOnly =
-        Environment.GetEnvironmentVariable("CMP_FOLLOW_ONLY") is { Length: > 0 } f ? f : null;
+        Environment.GetEnvironmentVariable("NPP_FOLLOW_ONLY") is { Length: > 0 } f ? f : null;
 
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly HashSet<Session> _watched = new(ReferenceEqualityComparer.Instance);

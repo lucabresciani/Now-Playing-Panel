@@ -1,5 +1,5 @@
-using CoolMediaPlayer.Core.Media;
-using static CoolMediaPlayer.Core.Media.PlaybackState;
+using NowPlayingPanel.Core.Media;
+using static NowPlayingPanel.Core.Media.PlaybackState;
 
 public class SessionPickerTests
 {

@@ -1,12 +1,12 @@
 # Dev loop: stop the running instance, build, launch, optionally capture the right side of the screen.
 param([string]$Shot = "", [int]$Wait = 3, [string]$AppArgs = "")
 $root = Split-Path $PSScriptRoot -Parent
-Get-Process CoolMediaPlayer -ErrorAction SilentlyContinue | Stop-Process -Force
+Get-Process NowPlayingPanel -ErrorAction SilentlyContinue | Stop-Process -Force
 Start-Sleep -Milliseconds 300
 $build = dotnet build "$root\src\App" 2>&1 | Select-String -Pattern " error |Build succeeded" | Select-Object -Unique
 $build
 if ($build -match " error ") { exit 1 }
-$exe = Get-ChildItem -Recurse "$root\src\App\bin\Debug" -Filter CoolMediaPlayer.exe | Select-Object -First 1
+$exe = Get-ChildItem -Recurse "$root\src\App\bin\Debug" -Filter NowPlayingPanel.exe | Select-Object -First 1
 if ($AppArgs) { $p = Start-Process $exe.FullName -ArgumentList $AppArgs -PassThru } else { $p = Start-Process $exe.FullName -PassThru }
 Start-Sleep $Wait
 $p.Refresh()

@@ -20,7 +20,7 @@ var artist = args.ElementAtOrDefault(1) ?? "The Test Signals";
 var c1 = Hex(args.ElementAtOrDefault(2) ?? "#FF6A3D");
 var c2 = Hex(args.ElementAtOrDefault(3) ?? "#7B2FF7");
 
-var dir = Path.Combine(Path.GetTempPath(), "cmp-fake-media");
+var dir = Path.Combine(Path.GetTempPath(), "npp-fake-media");
 Directory.CreateDirectory(dir);
 var wav = Path.Combine(dir, "silence.wav");
 WriteSilentWav(wav, seconds: 213);

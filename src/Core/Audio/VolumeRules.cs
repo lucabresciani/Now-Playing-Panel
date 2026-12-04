@@ -1,4 +1,4 @@
-namespace CoolMediaPlayer.Core.Audio;
+namespace NowPlayingPanel.Core.Audio;
 
 /// <summary>When <see cref="VolumeService"/> raises <see cref="VolumeService.Changed"/> after updating its state.</summary>
 internal enum Raise

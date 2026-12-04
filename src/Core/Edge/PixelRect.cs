@@ -1,4 +1,4 @@
-namespace CoolMediaPlayer.Core.Edge;
+namespace NowPlayingPanel.Core.Edge;
 
 /// <summary>Physical-pixel rectangle. <see cref="Right"/> and <see cref="Bottom"/> are exclusive (Win32 RECT semantics).</summary>
 public readonly record struct PixelRect(int Left, int Top, int Right, int Bottom)

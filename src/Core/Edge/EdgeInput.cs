@@ -1,4 +1,4 @@
-namespace CoolMediaPlayer.Core.Edge;
+namespace NowPlayingPanel.Core.Edge;
 
 /// <summary>
 /// One poll sample fed to <see cref="EdgeRevealMachine"/>. All coordinates are physical pixels;

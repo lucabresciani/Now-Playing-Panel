@@ -1,11 +1,11 @@
-using CoolMediaPlayer.Core.Audio;
-using CoolMediaPlayer.Core.Media;
-using CoolMediaPlayer.Glass;
+using NowPlayingPanel.Core.Audio;
+using NowPlayingPanel.Core.Media;
+using NowPlayingPanel.Glass;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Media;
 using Windows.UI;
 
-namespace CoolMediaPlayer;
+namespace NowPlayingPanel;
 
 /// <summary>
 /// The live spectrum: layered waves around the cover, which steps back while they run. It runs only while it can be seen: panel shown, music playing,

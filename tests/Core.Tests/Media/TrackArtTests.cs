@@ -1,4 +1,4 @@
-using CoolMediaPlayer.Core.Media;
+using NowPlayingPanel.Core.Media;
 
 public class TrackArtTests
 {

@@ -1,5 +1,5 @@
 ---
-name: Cool Media Player
+name: Now Playing Panel
 description: The record under glass. A now-playing panel of thin liquid glass that slides out of the right screen edge and takes its colour from the album.
 colors:
   art-neutral: "#6E7896"
@@ -93,7 +93,7 @@ components:
     height: "3px"
 ---
 
-# Design System: Cool Media Player
+# Design System: Now Playing Panel
 
 Native WinUI 3 app. Tokens live in `src/App/PanelWindow.xaml` theme dictionaries (`Dark`, `Light`, `HighContrast`) and in code (`PanelWindow.xaml.cs`, `PanelWindow.Binding.cs`, `Glass/PinnedAcrylicBackdrop.cs`, `Glass/ArtColor.cs`). Units are DIP; the frontmatter writes them as `px`. Colours in the frontmatter are CSS `#RRGGBBAA`; the XAML source writes the same values as `#AARRGGBB`.
 
@@ -266,7 +266,7 @@ Depth comes from the glass layers and one coloured glow. Nothing uses a structur
 
 ### Accessibility
 - **Contrast:** the floor is 4.5:1 for every text run. In the dark theme, over a pure white window (the worst case), the brightest glass behind text measured #676769: about 5.6:1 for full ink, 5.1:1 for secondary and 4.9:1 for tertiary. The light theme and High Contrast were not measured or captured.
-- **UIA names** are in Italian, and stateful names update live ("Pausa" / "Riproduci" / "Apri Spotify", "Riattiva audio", "Sblocca il pannello", "...: attiva").
+- **UIA names** are in English, and stateful names update live ("Pause" / "Play" / "Open Spotify", "Unmute", "Unlock panel", "...: on").
 - **Decorative elements** (art image, placeholder glyph) are `AccessibilityView="Raw"`. The glass layers are not hit-testable.
 
 ## Do's and Don'ts

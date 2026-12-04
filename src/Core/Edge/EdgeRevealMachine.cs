@@ -1,4 +1,4 @@
-namespace CoolMediaPlayer.Core.Edge;
+namespace NowPlayingPanel.Core.Edge;
 
 /// <summary>
 /// Decides when the right-edge panel should reveal or hide, from polled cursor/system state.

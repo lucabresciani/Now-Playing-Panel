@@ -1,6 +1,6 @@
-using CoolMediaPlayer.Core.Edge;
+using NowPlayingPanel.Core.Edge;
 
-namespace CoolMediaPlayer.Tests.Edge;
+namespace NowPlayingPanel.Tests.Edge;
 
 public class PixelRectTests
 {

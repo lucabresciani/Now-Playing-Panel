@@ -4,7 +4,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Hosting;
 using Windows.UI;
 
-namespace CoolMediaPlayer.Glass;
+namespace NowPlayingPanel.Glass;
 
 /// <summary>
 /// The music made visible, in the spirit of the big layered visualizers but quieter: translucent waves of the

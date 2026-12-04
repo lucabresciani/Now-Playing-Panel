@@ -1,7 +1,7 @@
 using System.Runtime.InteropServices;
 using NAudio.CoreAudioApi;
 
-namespace CoolMediaPlayer.Core.Audio;
+namespace NowPlayingPanel.Core.Audio;
 
 /// <summary>An active playback device, as the output picker lists it.</summary>
 public sealed record OutputDevice(string Id, string FriendlyName, bool IsDefault)
@@ -11,11 +11,12 @@ public sealed record OutputDevice(string Id, string FriendlyName, bool IsDefault
 
 /// <summary>
 /// How a device reads in the panel. Windows names endpoints "Endpoint (Adapter)". When the endpoint part is a
-/// generic kind ("Headphones (AirPods4 di Luca)", "Speakers (Realtek(R) Audio)") the adapter is what people
+/// generic kind ("Headphones (AirPods Pro)", "Speakers (Realtek(R) Audio)") the adapter is what people
 /// recognise; when it is specific ("DELL U2720Q (NVIDIA High Definition Audio)") it is the name itself.
 /// </summary>
 public readonly record struct OutputLabel(string Name, string Kind, bool IsHeadphones)
 {
+    // English and Italian Windows endpoint names ("Cuffie", "Altoparlanti", "Uscita digitale"...).
     private static readonly string[] HeadphoneWords =
         ["headphone", "headset", "earphone", "earbud", "cuffie", "auricolar", "airpods", "buds", "hands-free", "handsfree"];
 
@@ -25,7 +26,7 @@ public readonly record struct OutputLabel(string Name, string Kind, bool IsHeadp
     public static OutputLabel Parse(string? friendlyName)
     {
         var full = friendlyName?.Trim() ?? "";
-        if (full.Length == 0) return new OutputLabel("Nessuna uscita", "", false);
+        if (full.Length == 0) return new OutputLabel("No output", "", false);
 
         string kind = full, name = full;
         int open = full.IndexOf(" (", StringComparison.Ordinal);

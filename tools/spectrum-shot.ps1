@@ -6,13 +6,13 @@ Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 Add-Type -TypeDefinition 'using System.Runtime.InteropServices; public static class Dpi2 { [DllImport("user32.dll")] public static extern bool SetProcessDPIAware(); }'
 [Dpi2]::SetProcessDPIAware() | Out-Null
 
-$data = Join-Path $env:TEMP "cmp-shot"
+$data = Join-Path $env:TEMP "npp-shot"
 Remove-Item $data -Recurse -Force -ErrorAction SilentlyContinue; New-Item -ItemType Directory -Force $data | Out-Null
 '{ "locked": true, "startAtLogin": false, "dwellMs": 200, "hideDelayMs": 400, "glassMode": "Acrylic" }' | Set-Content (Join-Path $data "settings.json") -Encoding ascii
-$exe = Get-ChildItem -Recurse "$root\src\App\bin\$Config" -Filter CoolMediaPlayer.exe | Select-Object -First 1
-$env:CMP_DATA_DIR = $data
+$exe = Get-ChildItem -Recurse "$root\src\App\bin\$Config" -Filter NowPlayingPanel.exe | Select-Object -First 1
+$env:NPP_DATA_DIR = $data
 $p = Start-Process $exe.FullName -ArgumentList "--pin" -PassThru
-Remove-Item Env:CMP_DATA_DIR
+Remove-Item Env:NPP_DATA_DIR
 Start-Sleep 5
 
 $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds

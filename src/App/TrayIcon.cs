@@ -3,7 +3,7 @@ using H.NotifyIcon;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media.Imaging;
 
-namespace CoolMediaPlayer;
+namespace NowPlayingPanel;
 
 /// <summary>The app's only persistent presence: a tray icon with a native menu.</summary>
 internal sealed class TrayIcon : IDisposable
@@ -14,21 +14,21 @@ internal sealed class TrayIcon : IDisposable
 
     public TrayIcon(Action showPanel, Action<bool> setLocked, Action<bool> setStartAtLogin, Action exit, bool locked, bool startAtLogin)
     {
-        _lockItem = new ToggleMenuFlyoutItem { Text = "Blocca comparsa dal bordo", IsChecked = locked };
+        _lockItem = new ToggleMenuFlyoutItem { Text = "Lock edge reveal", IsChecked = locked };
         _lockItem.Command = new Command(() => setLocked(_lockItem.IsChecked));
-        _startupItem = new ToggleMenuFlyoutItem { Text = "Avvia con Windows", IsChecked = startAtLogin, IsEnabled = !StartupManager.IsDevBuild };
+        _startupItem = new ToggleMenuFlyoutItem { Text = "Start with Windows", IsChecked = startAtLogin, IsEnabled = !StartupManager.IsDevBuild };
         _startupItem.Command = new Command(() => setStartAtLogin(_startupItem.IsChecked));
 
         var menu = new MenuFlyout();
-        menu.Items.Add(new MenuFlyoutItem { Text = "Mostra pannello", Command = new Command(showPanel) });
+        menu.Items.Add(new MenuFlyoutItem { Text = "Show panel", Command = new Command(showPanel) });
         menu.Items.Add(_lockItem);
         menu.Items.Add(_startupItem);
         menu.Items.Add(new MenuFlyoutSeparator());
-        menu.Items.Add(new MenuFlyoutItem { Text = "Esci", Command = new Command(exit) });
+        menu.Items.Add(new MenuFlyoutItem { Text = "Quit", Command = new Command(exit) });
 
         _icon = new TaskbarIcon
         {
-            ToolTipText = "Cool Media Player",
+            ToolTipText = "Now Playing Panel",
             IconSource = new BitmapImage(new Uri(Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico"))),
             ContextMenuMode = ContextMenuMode.PopupMenu,
             ContextFlyout = menu,

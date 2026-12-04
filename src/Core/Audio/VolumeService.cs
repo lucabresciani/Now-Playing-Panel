@@ -1,6 +1,6 @@
 using NAudio.CoreAudioApi;
 
-namespace CoolMediaPlayer.Core.Audio;
+namespace NowPlayingPanel.Core.Audio;
 
 /// <summary>
 /// Reads and controls the system master volume of the default render (multimedia) endpoint and
@@ -44,7 +44,7 @@ public sealed class VolumeService : IDisposable
         lock (work)
         {
             if (thread is not null || stopping) return;
-            thread = new Thread(Run) { IsBackground = true, Name = "CoolMediaPlayer.Volume" };
+            thread = new Thread(Run) { IsBackground = true, Name = "NowPlayingPanel.Volume" };
             thread.SetApartmentState(ApartmentState.MTA);
             work.Enqueue(ready.Set); // runs right after the initial bind
             thread.Start();
