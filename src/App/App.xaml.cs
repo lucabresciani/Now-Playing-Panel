@@ -17,6 +17,7 @@ public partial class App : Application
     private PanelWindow? _panel;
     private EdgeTrigger? _edge;
     private TrayIcon? _tray;
+    private Microsoft.UI.Dispatching.DispatcherQueueTimer? _hello; // held so the login hello can't be collected
     private readonly MediaService _media = new();
     private readonly VolumeService _volume = new();
 
@@ -60,6 +61,16 @@ public partial class App : Application
             startAtLogin: _settings.StartAtLogin);
 
         if (!StartedInBackground) _edge.ShowManually(); // a manual launch shows that it is running
+        else if (!_settings.Locked)
+        {
+            // At login it says hello once: the panel slides out for a moment (it hides on its own after the
+            // manual-show grace unless the pointer goes to it), so the owner sees it is running.
+            var hello = _panel.DispatcherQueue.CreateTimer();
+            hello.Interval = TimeSpan.FromSeconds(2);
+            hello.IsRepeating = false;
+            hello.Tick += (_, _) => { if (!_panel.IsShown) _edge.ShowManually(); };
+            hello.Start();
+        }
     }
 
     /// <summary>Someone launched the exe again while it was running.</summary>
