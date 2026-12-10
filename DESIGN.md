@@ -155,8 +155,8 @@ The panel is achromatic glass with one borrowed hue, the album's.
 
 ## Layout
 
-- **Window:** 8 DIP margin + 360 card, 624 + 2 × 20 DIP tall (the body plus a fillet above and below), placed flush against the right edge of the work area under the cursor and vertically centred. The OS window never moves; only the card translates, so the screen edge clips the glass as it slides.
-- **Card:** 360×624 DIP. The direction contract asked for 600, but the six rows at contract sizes need about 608 DIP, so the card grew and the spare space sits above the bottom-pinned utility row. The `Card` Height in `PanelWindow.xaml` and `PanelWindow.CardHeight` must stay equal.
+- **Window:** 8 DIP margin + 360 card, 624 + 2 × 20 DIP tall (the body plus a fillet above and below), placed flush against the right edge of the work area under the cursor and vertically centred. The OS window never moves; only the card translates, so the screen edge clips the glass as it slides. The window region follows the glass, so clicks in the margin and in the fillet bites reach the app below, and hovering a fillet counts as hovering the panel. On a work area shorter than the panel the window shrinks and a `Viewbox` scales the whole panel down to fit, rather than covering the taskbar.
+- **Card:** 360×624 DIP. The direction contract asked for 600, but the six rows at contract sizes need about 608 DIP, so the card grew and the spare space sits above the bottom-pinned utility row. `PanelWindow.CardHeight` is the body; `PanelWindow` sets the `Card` height (body + 2 × fillet) and every fillet-dependent margin in code, so the XAML values are only design-time placeholders.
 - **Padding:** 28 top, 28 left, 28 right, 20 bottom, leaving a 304 DIP content column.
 - **Rows, top to bottom:**
   1. Art, 304×304.
@@ -174,7 +174,7 @@ Depth comes from the glass layers and one coloured glow. Nothing uses a structur
 ### Silhouette
 - **Body:** 360×624, flush against the screen edge: its right side has no corners and no edge line.
 - **Left corners:** Apple continuous corners, radius 28: the curve eases in over 1.53 × 28 DIP of each edge instead of jumping from straight to a circle (UIKit's three-Bézier construction, `Glass/PanelShape`).
-- **Edge fillets:** where the top and bottom edges meet the screen edge they bend into it along a concave 20 DIP quarter circle, so the sheet reads as part of the edge.
+- **Edge fillets:** where the top and bottom edges meet the screen edge they bend into it along a concave 20 DIP quarter circle, so the sheet reads as part of the edge. They exist only while the sheet is docked: they cannot travel with it (the window region that cuts them stays put), so they are absent while it slides and grow from 0 to 20 DIP over 160 ms, cubic ease-out, as it comes to rest.
 - **How it is built:** the system blur only takes rectangles with circular corners, so the body's blur has circular left corners (radius 28; it differs from the continuous curve by under half a DIP, hidden under the edge lines) and each fillet has a 20 DIP square of blur. The window region cuts the quarter disc out of each square. A region edge is not anti-aliased; at 200 % that is a half-DIP step, covered by the outer line and the rim except at the fillet's last 30°, where those lines stop so no seam runs along the screen's last pixel column.
 - Every other layer (plate, wash, specular, edge lines) is a XAML `Path` on the same silhouette.
 
@@ -266,8 +266,8 @@ Depth comes from the glass layers and one coloured glow. Nothing uses a structur
 - With no art, it shows the placeholder fill and the 72 DIP glyph E C4F in tertiary ink.
 
 ### Motion (all components)
-- **Show:** a spring on Translation, damping 1.0 (critically damped), period 55 ms. It starts from wherever the card is, so it can be interrupted. No fade: the sheet is solid and the screen edge reveals it. No overshoot either, because the sheet is joined to the edge and an overshoot would pull it away for a moment.
-- **Hide:** a spring back into the edge (card width + 8), damping 1.0, period 40 ms, at full opacity. The window is hidden after 420 ms (220 ms with animations off).
+- **Show:** a spring on Translation, damping 1.0 (critically damped), period 55 ms. It starts from wherever the card is, so it can be interrupted. No fade: the sheet is solid and the screen edge reveals it. No overshoot either, because the sheet is joined to the edge and an overshoot would pull it away for a moment. When the sheet is visibly at rest (380 ms in, within about 3 DIP) the fillets grow into the edge over 160 ms.
+- **Hide:** the fillets drop at once, then a spring back into the edge (card width + 8), damping 1.0, period 40 ms, at full opacity. The window is hidden after 420 ms (220 ms with animations off).
 - **Wash:** a 700 ms opacity cross-fade between A and B. On show, the wash blooms in 90 ms after the card starts moving.
 - **Press dip:** scale 0.92 around the centre on pointer press, transitioning over 140 ms, and back to 1 on release, capture loss or exit.
 - **Windows "Animation effects" off:** no spring and no dip; the card cross-fades in and out in place over 200 ms and the wash appears at once.
@@ -285,7 +285,7 @@ Depth comes from the glass layers and one coloured glow. Nothing uses a structur
 - **Do** make every control a circle, with no chrome at rest and a disc only on hover or press.
 - **Do** keep text to 20/600, 14/500 and 12/500 in Segoe UI Variable, and icons in Segoe Fluent Icons.
 - **Do** gate every animation on the Windows animation setting, and swap the glass for the solid plate when transparency is off or High Contrast is on.
-- **Do** change the `Card` Height in XAML and `PanelWindow.CardHeight` together.
+- **Do** change the panel's size through the constants in `PanelWindow` (`CardWidth`, `CardHeight`, `Flare`): the code derives the `Card` height, margins and window region from them.
 
 ### Don't:
 - **Don't** introduce a fixed brand accent (for example, the green of a mini-Spotify); the album supplies the colour.

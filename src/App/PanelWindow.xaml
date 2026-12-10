@@ -233,24 +233,29 @@
                         AutomationProperties.AccessibilityView="Raw" />
 
         <!-- The sheet of glass. It grows out of the right screen edge: flush against it, Apple continuous corners on the
-             left, and a concave fillet top and bottom where it meets the edge. Its right side is the window's right side,
-             which sits on the screen edge, so the edge itself clips the glass as it slides in. The silhouette (Glass/PanelShape)
-             is 360 × (624 + 2 × 20): the 624 DIP body plus a 20 DIP fillet above and below. Shaped layers get their Data in code. -->
+             left, and once docked a concave fillet top and bottom where it meets the edge. Its right side is the window's
+             right side, which sits on the screen edge, so the edge itself clips the glass as it slides in. The silhouette
+             (Glass/PanelShape) is the 360 × 624 body plus room for a fillet above and below. PanelWindow sets every size
+             that depends on the fillet (Card height, Backdrop and Body margins, the fillet squares, the specular band)
+             and the shaped layers' Data, so the values here are only what the designer shows. -->
+        <!-- Scales the whole panel down when the work area is shorter than the panel (PanelWindow.PlaceAtRightEdge sizes
+             the window to fit); at full size the window is never smaller than the panel, so DownOnly keeps it at 1. -->
+        <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" VerticalAlignment="Top">
         <Grid x:Name="Card" Width="360" Height="664" Margin="8,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Top">
 
             <!-- 1. Live desktop blur: the body, and a square of glass under each fillet. The system blur only takes
-                 rectangles with circular corners; the window region cuts the fillets' concave curve (PanelWindow.ApplyShapeRegion). -->
+                 rectangles with circular corners; the window region cuts the fillets' concave curve (PanelWindow.ApplyRegion). -->
             <SystemBackdropElement x:Name="Backdrop" Margin="0,20,0,20" CornerRadius="28,0,0,28">
                 <SystemBackdropElement.SystemBackdrop>
                     <glass:PinnedAcrylicBackdrop x:Name="GlassBackdrop" />
                 </SystemBackdropElement.SystemBackdrop>
             </SystemBackdropElement>
-            <SystemBackdropElement Width="20" Height="20" HorizontalAlignment="Right" VerticalAlignment="Top">
+            <SystemBackdropElement x:Name="FlareTop" Width="20" Height="20" HorizontalAlignment="Right" VerticalAlignment="Top">
                 <SystemBackdropElement.SystemBackdrop>
                     <glass:PinnedAcrylicBackdrop x:Name="GlassFlareTop" />
                 </SystemBackdropElement.SystemBackdrop>
             </SystemBackdropElement>
-            <SystemBackdropElement Width="20" Height="20" HorizontalAlignment="Right" VerticalAlignment="Bottom">
+            <SystemBackdropElement x:Name="FlareBottom" Width="20" Height="20" HorizontalAlignment="Right" VerticalAlignment="Bottom">
                 <SystemBackdropElement.SystemBackdrop>
                     <glass:PinnedAcrylicBackdrop x:Name="GlassFlareBottom" />
                 </SystemBackdropElement.SystemBackdrop>
@@ -266,7 +271,7 @@
             <!-- 3. Specular band: light caught by the top of the body (the top fillet takes the brightest stop). -->
             <Path x:Name="Specular" IsHitTestVisible="False">
                 <Path.Fill>
-                    <LinearGradientBrush MappingMode="Absolute" StartPoint="0,20" EndPoint="0,644">
+                    <LinearGradientBrush x:Name="SpecularBrush" MappingMode="Absolute" StartPoint="0,20" EndPoint="0,644">
                         <GradientStop Color="#24FFFFFF" Offset="0" />
                         <GradientStop Color="#08FFFFFF" Offset="0.12" />
                         <GradientStop Color="#00FFFFFF" Offset="0.3" />
@@ -274,7 +279,7 @@
                 </Path.Fill>
             </Path>
 
-            <!-- 4. Outer separation line + 5. rim of light (bright top-left, warm bottom-left), both open along the
+            <!-- 4. Outer separation line + 5. rim of light (bright top-left, warm bottom-right), both open along the
                  screen edge. They also cover the stepped edge of the window region along the fillets. -->
             <Path x:Name="OuterLine" Stroke="{ThemeResource GlassOuterLine}" StrokeThickness="1" IsHitTestVisible="False" />
             <Path x:Name="Rim" StrokeThickness="1.25" IsHitTestVisible="False">
@@ -289,7 +294,7 @@
             </Path>
 
             <!-- Content: art, title, progress, transport, volume, utility row (per the direction contract). -->
-            <Grid Margin="0,20,0,20" Padding="28,28,28,20">
+            <Grid x:Name="Body" Margin="0,20,0,20" Padding="28,28,28,20">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
@@ -442,5 +447,6 @@
                 </Grid>
             </Grid>
         </Grid>
+        </Viewbox>
     </Grid>
 </Window>

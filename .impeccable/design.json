@@ -48,7 +48,8 @@
     "motion": [
       { "name": "show-spring", "value": "Vector3 spring on Translation, damping 1.0, period 55 ms, from current position, no fade", "purpose": "The sheet slides out of the right edge it is joined to; interruptible, never overshoots away from the edge." },
       { "name": "hide-spring", "value": "Vector3 spring, damping 1.0, period 40 ms, to x = 368", "purpose": "Card leaves the way it came; window hidden after 420 ms (220 ms with animations off)." },
-      { "name": "card-opacity", "value": "ScalarTransition 200 ms", "purpose": "Card fade on show and hide." },
+      { "name": "dock-fillets", "value": "fillet radius 0 -> 20 DIP over 160 ms, cubic ease-out, starting 380 ms into the show spring; back to 0 at once on hide", "purpose": "The concave fillets join the sheet to the edge only once it has come to rest; the window region that cuts them cannot move with the sheet." },
+      { "name": "card-opacity", "value": "ScalarTransition 200 ms, only with animations off", "purpose": "Card cross-fade in place when Windows animations are off." },
       { "name": "wash-crossfade", "value": "ScalarTransition 700 ms on WashA/WashB opacity; bloom starts 90 ms after show", "purpose": "Wash blooms in behind the arriving glass and cross-fades on track change." },
       { "name": "press-dip", "value": "Vector3Transition 140 ms, scale 0.92 about centre on pointer press", "purpose": "Press feedback on every button; skipped with animations off." },
       { "name": "reduced-motion", "value": "UISettings.AnimationsEnabled == false", "purpose": "No springs and no dip; card snaps in and wash appears at once." }
@@ -127,7 +128,7 @@
       "Do make every control a circle, with no chrome at rest and a disc only on hover or press.",
       "Do keep text to 20/600, 14/500 and 12/500 in Segoe UI Variable, and icons in Segoe Fluent Icons.",
       "Do gate every animation on the Windows animation setting, and swap the glass for the solid plate when transparency is off or High Contrast is on.",
-      "Do change the `Card` Height in XAML and `PanelWindow.CardHeight` together."
+      "Do change the panel's size through the constants in `PanelWindow` (`CardWidth`, `CardHeight`, `Flare`): the code derives the `Card` height, margins and window region from them."
     ],
     "donts": [
       "Don't introduce a fixed brand accent (for example, the green of a mini-Spotify); the album supplies the colour.",

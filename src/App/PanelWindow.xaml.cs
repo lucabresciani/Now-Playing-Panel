@@ -3,6 +3,7 @@ using NowPlayingPanel.Core.Edge;
 using NowPlayingPanel.Glass;
 using NowPlayingPanel.Native;
 using Microsoft.UI.Composition;
+using Microsoft.UI.Dispatching;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Media;
@@ -31,6 +32,16 @@ public sealed partial class PanelWindow : Window
     // With Windows animations off the panel cross-fades in place instead of sliding.
     private readonly ScalarTransition _fade = new() { Duration = TimeSpan.FromMilliseconds(200) };
 
+    /// <summary>How long the fillets take to grow into the screen edge once the sheet has docked.</summary>
+    private const double DockMs = 160;
+    private double _fillet;                 // current fillet radius in DIPs: 0 while the sheet moves, Flare when docked
+    /// <summary>When the show spring is visibly at rest (within ~3 DIP of the edge): the fillets start growing then.</summary>
+    private const double SettleMs = 380;
+    private DispatcherQueueTimer? _dockTimer;
+    private int _dockedFor = -1;            // the show transition the fillets have grown for
+    private double _placedScale;            // physical pixels per panel DIP at the last placement (0: not placed yet)
+    private int _placedWidth;
+
     /// <summary>True from the moment a show starts until a hide starts.</summary>
     public bool IsShown { get; private set; }
 
@@ -58,9 +69,12 @@ public sealed partial class PanelWindow : Window
         _compositor = CompositionTarget.GetCompositorForCurrentThread();
         Card.Translation = Offscreen;
         Card.Opacity = 0;
-        foreach (var layer in new[] { SolidPlate, WashA, WashB, Specular }) layer.Data = Shape.Fill();
-        OuterLine.Data = Shape.Stroke(0.5);    // 1 DIP line just inside the edge
-        Rim.Data = Shape.Stroke(1 + 1.25 / 2); // 1.25 DIP rim, 1 DIP in
+        // Every size that depends on the fillet room comes from here, not from the XAML.
+        Card.Height = Shape.Height;
+        Backdrop.Margin = Body.Margin = new Thickness(0, Flare, 0, Flare);
+        SpecularBrush.StartPoint = new Windows.Foundation.Point(0, Flare);
+        SpecularBrush.EndPoint = new Windows.Foundation.Point(0, Flare + CardHeight);
+        SetFillet(0);
 
         InitializeBinding();
         InitializeSpectrum();
@@ -119,7 +133,8 @@ public sealed partial class PanelWindow : Window
     {
         if (IsShown) return;
         IsShown = true;
-        ++_transition;
+        int token = ++_transition;
+        Undock();
 
         if (!AppWindow.IsVisible)
         {
@@ -136,15 +151,26 @@ public sealed partial class PanelWindow : Window
         if (!_uiSettings.AnimationsEnabled)
         {
             Card.Translation = Vector3.Zero;
+            SetFillet(Flare);
             if (_activeWash is not null) _activeWash.Opacity = _washTarget;
             return;
         }
         // Sheet spring, starting from wherever the card is now (so it is interruptible). Critically damped: the glass
         // is joined to the screen edge, and any overshoot would pull it away from the edge for a moment.
+        // As it comes to rest the fillets grow into the edge. The batch only completes once the spring is within a
+        // hair of its target, about half a second after the eye sees it stop, so a timer matched to the visible
+        // settle starts the fillets and the batch is only the fallback.
+        var arrival = _compositor.CreateScopedBatch(CompositionBatchTypes.Animation);
         Card.StartAnimation(CreateSpring(Vector3.Zero, damping: 1f, periodMs: 55));
+        arrival.End();
+        arrival.Completed += (_, _) => DispatcherQueue.TryEnqueue(() => Dock(token));
+        var settle = DispatcherQueue.CreateTimer();
+        settle.Interval = TimeSpan.FromMilliseconds(SettleMs);
+        settle.IsRepeating = false;
+        settle.Tick += (_, _) => Dock(token);
+        settle.Start();
 
         // Signature: the colour of the music blooms in behind the arriving glass (700 ms opacity transition).
-        int token = _transition;
         var bloom = DispatcherQueue.CreateTimer();
         bloom.Interval = TimeSpan.FromMilliseconds(90);
         bloom.IsRepeating = false;
@@ -160,6 +186,7 @@ public sealed partial class PanelWindow : Window
         if (!IsShown) return;
         IsShown = false;
         int token = ++_transition;
+        Undock(); // the fillets are fixed to the screen edge; the sheet leaves without them
         ShownChanged?.Invoke(false);
 
         if (_uiSettings.AnimationsEnabled)
@@ -195,6 +222,49 @@ public sealed partial class PanelWindow : Window
         return spring;
     }
 
+    /// <summary>
+    /// Grows the fillets from 0 to <see cref="Flare"/> once the sheet has come to rest against the edge. They cannot
+    /// travel with the sheet: their curve is cut by the window region, which stays put while the sheet slides.
+    /// </summary>
+    private void Dock(int token)
+    {
+        if (token != _transition || !IsShown || _dockedFor == token) return;
+        _dockedFor = token;
+        _dockTimer?.Stop();
+        long start = Environment.TickCount64;
+        var timer = _dockTimer = DispatcherQueue.CreateTimer();
+        timer.Interval = TimeSpan.FromMilliseconds(15);
+        timer.Tick += (_, _) =>
+        {
+            if (token != _transition || !IsShown) { timer.Stop(); return; }
+            double p = Math.Min(1, (Environment.TickCount64 - start) / DockMs);
+            SetFillet(Flare * (1 - Math.Pow(1 - p, 3))); // ease-out: they meet the edge quickly, then settle
+            if (p >= 1) timer.Stop();
+        };
+        timer.Start();
+    }
+
+    private void Undock()
+    {
+        _dockTimer?.Stop();
+        _dockedFor = -1;
+        if (_fillet != 0) SetFillet(0);
+    }
+
+    /// <summary>Redraws the silhouette with fillets of radius <paramref name="fillet"/> DIPs and recuts the window to it.</summary>
+    private void SetFillet(double fillet)
+    {
+        _fillet = fillet;
+        foreach (var layer in new[] { SolidPlate, WashA, WashB, Specular }) layer.Data = Shape.Fill(fillet);
+        OuterLine.Data = Shape.Stroke(0.5, fillet);    // 1 DIP line just inside the edge
+        Rim.Data = Shape.Stroke(1 + 1.25 / 2, fillet); // 1.25 DIP rim, 1 DIP in
+        // The glass under each fillet: a square of side `fillet` against the body and the screen edge.
+        FlareTop.Width = FlareTop.Height = FlareBottom.Width = FlareBottom.Height = fillet;
+        FlareTop.Margin = new Thickness(0, Flare - fillet, 0, 0);
+        FlareBottom.Margin = new Thickness(0, 0, 0, Flare - fillet);
+        ApplyRegion();
+    }
+
     private void PlaceAtRightEdge()
     {
         GetCursorPos(out var cursor);
@@ -204,33 +274,57 @@ public sealed partial class PanelWindow : Window
         GetDpiForMonitor(monitor, 0, out uint dpi, out _);
 
         double scale = (dpi > 0 ? dpi : 96) / 96.0;
-        int w = (int)Math.Ceiling((Margin + CardWidth) * scale);
-        int h = (int)Math.Ceiling(Shape.Height * scale);
         var work = info.rcWork;
+
+        // On a work area too short for the panel the whole panel scales down rather than covering the taskbar:
+        // the window shrinks and the Viewbox around the card follows it.
+        double fit = FitForTests ?? Math.Min(1, (work.Bottom - work.Top) / scale / Shape.Height);
+        double s = scale * fit; // physical pixels per panel DIP
+
+        int w = (int)Math.Ceiling((Margin + CardWidth) * s);
+        int h = (int)Math.Ceiling(Shape.Height * s);
         int x = work.Right - w;
         if (OffscreenForTests) x += 20000; // soak tests render "shown" without covering the user's screen
         int y = work.Top + Math.Max(0, (work.Bottom - work.Top - h) / 2);
 
         AppWindow.MoveAndResize(new RectInt32(x, y, w, h));
-        ApplyShapeRegion(w, scale);
-        int m = (int)Math.Round(Margin * scale), f = (int)Math.Round(Flare * scale);
-        CardScreenRect = new PixelRect(x + m, y + f, x + w, y + f + (int)Math.Round(CardHeight * scale));
+        (_placedScale, _placedWidth) = (s, w);
+        ApplyRegion();
+        // The body plus the room for its fillets: hovering a fillet keeps the panel open.
+        CardScreenRect = new PixelRect(x + (int)Math.Round(Margin * s), y, x + w, y + h);
     }
 
+    /// <summary>Test hook (NPP_FIT): force the small-screen scale factor, e.g. 0.8.</summary>
+    private static readonly double? FitForTests =
+        double.TryParse(Environment.GetEnvironmentVariable("NPP_FIT"), System.Globalization.NumberStyles.Float,
+            System.Globalization.CultureInfo.InvariantCulture, out var fit) && fit is > 0.3 and <= 1 ? fit : null;
+
     /// <summary>
-    /// Cuts the concave curve of the two fillets out of the window. The system blur only takes rectangles with
-    /// circular corners, so the glass under each fillet is a square and the window region removes the quarter disc
-    /// that is not glass. A region edge is not anti-aliased; the outer line and the rim are drawn over it.
+    /// Cuts the window to the glass: the body's rectangle plus, once docked, the square under each fillet minus the
+    /// quarter disc that is not glass. The system blur only takes rectangles with circular corners, so the fillets'
+    /// concave curve has to come from here; and the empty margins around the glass let clicks through to the app below.
+    /// A region edge is not anti-aliased; the outer line and the rim are drawn over the fillet curves.
     /// </summary>
-    private void ApplyShapeRegion(int w, double scale)
+    private void ApplyRegion()
     {
-        int fr = (int)Math.Round(Flare * scale), cx = w - fr, bottom = (int)Math.Round(Shape.Height * scale);
-        var region = CreateRectRgn(0, 0, w, bottom);
-        foreach (int cy in new[] { 0, bottom })
+        if (_placedScale <= 0) return;
+        double s = _placedScale;
+        int w = _placedWidth, left = (int)Math.Round(Margin * s);
+        int top = (int)Math.Round(Flare * s), bottom = (int)Math.Round((Flare + CardHeight) * s);
+        int f = (int)Math.Round(_fillet * s);
+
+        var region = CreateRectRgn(left, top, w, bottom);
+        if (f > 0)
         {
-            var bite = CreateEllipticRgn(cx - fr, cy - fr, cx + fr + 1, cy + fr + 1);
-            CombineRgn(region, region, bite, RGN_DIFF);
-            DeleteObject(bite);
+            foreach (var (y0, y1, cy) in new[] { (top - f, top, top - f), (bottom, bottom + f, bottom + f) })
+            {
+                var square = CreateRectRgn(w - f, y0, w, y1);
+                var bite = CreateEllipticRgn(w - 2 * f, cy - f, w, cy + f); // centred (w - f, cy), radius f
+                CombineRgn(square, square, bite, RGN_DIFF);
+                CombineRgn(region, region, square, RGN_OR);
+                DeleteObject(bite);
+                DeleteObject(square);
+            }
         }
         if (SetWindowRgn(Hwnd, region, true) == 0) DeleteObject(region); // on success the window owns it
     }

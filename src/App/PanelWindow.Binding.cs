@@ -224,11 +224,13 @@ public sealed partial class PanelWindow
         if (_activeWash is { } w) w.Fill = WashBrush(_accent);
     }
 
+    /// <summary>The wash's centre, at 40 % of the body, as a fraction of the silhouette (body plus fillet room).</summary>
+    private const double WashCenterY = (Flare + 0.4 * CardHeight) / (CardHeight + 2 * Flare);
+
     /// <summary>
     /// The colour of the music as a glow that peaks behind the (opaque) art, not behind the text.
     /// On dark glass the colour is darkened so it tints the smoke instead of washing it toward grey.
     /// </summary>
-    private const double WashCenterY = (Flare + 0.4 * CardHeight) / (CardHeight + 2 * Flare);
 
     private RadialGradientBrush WashBrush(Color c)
     {
