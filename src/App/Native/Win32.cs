@@ -82,8 +82,20 @@ internal static partial class Win32
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool SetForegroundWindow(nint hWnd);
 
+    public const int RGN_OR = 2, RGN_DIFF = 4;
+
     [LibraryImport("gdi32.dll")]
-    public static partial nint CreateRoundRectRgn(int x1, int y1, int x2, int y2, int w, int h);
+    public static partial nint CreateRectRgn(int x1, int y1, int x2, int y2);
+
+    [LibraryImport("gdi32.dll")]
+    public static partial nint CreateEllipticRgn(int x1, int y1, int x2, int y2);
+
+    [LibraryImport("gdi32.dll")]
+    public static partial int CombineRgn(nint dest, nint src1, nint src2, int mode);
+
+    [LibraryImport("gdi32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool DeleteObject(nint obj);
 
     [LibraryImport("user32.dll")]
     public static partial int SetWindowRgn(nint hWnd, nint hRgn, [MarshalAs(UnmanagedType.Bool)] bool bRedraw);

@@ -227,54 +227,69 @@
             </ResourceDictionary>
         </Grid.Resources>
 
-        <!-- The card. Everything inside slides in from the screen edge as one sheet of glass. -->
         <!-- Where focus rests after the one start-up activation (PrimeInput): the panel is never the foreground window,
              so no keyboard reaches it, and a system focus rectangle on the first button would only be a stray mark. -->
         <ContentControl x:Name="FocusSink" Width="0" Height="0" IsTabStop="True" UseSystemFocusVisuals="False"
                         AutomationProperties.AccessibilityView="Raw" />
 
-        <Grid x:Name="Card" Width="360" Height="624" Margin="8,8,0,0" HorizontalAlignment="Left" VerticalAlignment="Top">
+        <!-- The sheet of glass. It grows out of the right screen edge: flush against it, Apple continuous corners on the
+             left, and a concave fillet top and bottom where it meets the edge. Its right side is the window's right side,
+             which sits on the screen edge, so the edge itself clips the glass as it slides in. The silhouette (Glass/PanelShape)
+             is 360 × (624 + 2 × 20): the 624 DIP body plus a 20 DIP fillet above and below. Shaped layers get their Data in code. -->
+        <Grid x:Name="Card" Width="360" Height="664" Margin="8,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Top">
 
-            <!-- 1. Live desktop blur. -->
-            <SystemBackdropElement x:Name="Backdrop" CornerRadius="28">
+            <!-- 1. Live desktop blur: the body, and a square of glass under each fillet. The system blur only takes
+                 rectangles with circular corners; the window region cuts the fillets' concave curve (PanelWindow.ApplyShapeRegion). -->
+            <SystemBackdropElement x:Name="Backdrop" Margin="0,20,0,20" CornerRadius="28,0,0,28">
                 <SystemBackdropElement.SystemBackdrop>
                     <glass:PinnedAcrylicBackdrop x:Name="GlassBackdrop" />
                 </SystemBackdropElement.SystemBackdrop>
             </SystemBackdropElement>
+            <SystemBackdropElement Width="20" Height="20" HorizontalAlignment="Right" VerticalAlignment="Top">
+                <SystemBackdropElement.SystemBackdrop>
+                    <glass:PinnedAcrylicBackdrop x:Name="GlassFlareTop" />
+                </SystemBackdropElement.SystemBackdrop>
+            </SystemBackdropElement>
+            <SystemBackdropElement Width="20" Height="20" HorizontalAlignment="Right" VerticalAlignment="Bottom">
+                <SystemBackdropElement.SystemBackdrop>
+                    <glass:PinnedAcrylicBackdrop x:Name="GlassFlareBottom" />
+                </SystemBackdropElement.SystemBackdrop>
+            </SystemBackdropElement>
 
             <!-- Solid plate when the glass must not be glass: high contrast, or Windows transparency effects off. -->
-            <Border x:Name="SolidPlate" CornerRadius="28" Background="{ThemeResource GlassSolidPlate}" Visibility="Collapsed" IsHitTestVisible="False" />
+            <Path x:Name="SolidPlate" Fill="{ThemeResource GlassSolidPlate}" Visibility="Collapsed" IsHitTestVisible="False" />
 
             <!-- 2. Colour of the music bleeding through the glass: two layers cross-fade on track change. -->
-            <Border x:Name="WashA" CornerRadius="28" Opacity="0" IsHitTestVisible="False" />
-            <Border x:Name="WashB" CornerRadius="28" Opacity="0" IsHitTestVisible="False" />
+            <Path x:Name="WashA" Opacity="0" IsHitTestVisible="False" />
+            <Path x:Name="WashB" Opacity="0" IsHitTestVisible="False" />
 
-            <!-- 3. Specular band: light caught by the top of the glass. -->
-            <Border x:Name="Specular" CornerRadius="28" IsHitTestVisible="False">
-                <Border.Background>
-                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+            <!-- 3. Specular band: light caught by the top of the body (the top fillet takes the brightest stop). -->
+            <Path x:Name="Specular" IsHitTestVisible="False">
+                <Path.Fill>
+                    <LinearGradientBrush MappingMode="Absolute" StartPoint="0,20" EndPoint="0,644">
                         <GradientStop Color="#24FFFFFF" Offset="0" />
                         <GradientStop Color="#08FFFFFF" Offset="0.12" />
                         <GradientStop Color="#00FFFFFF" Offset="0.3" />
                     </LinearGradientBrush>
-                </Border.Background>
-            </Border>
+                </Path.Fill>
+            </Path>
 
-            <!-- 4. Outer separation line + 5. rim of light (bright top-left, warm bottom-right). -->
-            <Border CornerRadius="28" BorderThickness="1" BorderBrush="{ThemeResource GlassOuterLine}" IsHitTestVisible="False" />
-            <Border x:Name="Rim" CornerRadius="27" BorderThickness="1.25" Margin="1" IsHitTestVisible="False">
-                <Border.BorderBrush>
+            <!-- 4. Outer separation line + 5. rim of light (bright top-left, warm bottom-left), both open along the
+                 screen edge. They also cover the stepped edge of the window region along the fillets. -->
+            <Path x:Name="OuterLine" Stroke="{ThemeResource GlassOuterLine}" StrokeThickness="1" IsHitTestVisible="False" />
+            <Path x:Name="Rim" StrokeThickness="1.25" IsHitTestVisible="False">
+                <Path.Stroke>
                     <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
                         <GradientStop Color="#A6FFFFFF" Offset="0" />
                         <GradientStop Color="#26FFFFFF" Offset="0.28" />
                         <GradientStop Color="#0DFFFFFF" Offset="0.62" />
                         <GradientStop Color="#4DFFF4E6" Offset="1" />
                     </LinearGradientBrush>
-                </Border.BorderBrush>
-            </Border>
+                </Path.Stroke>
+            </Path>
 
             <!-- Content: art, title, progress, transport, volume, utility row (per the direction contract). -->
-            <Grid Padding="28,28,28,20">
+            <Grid Margin="0,20,0,20" Padding="28,28,28,20">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />

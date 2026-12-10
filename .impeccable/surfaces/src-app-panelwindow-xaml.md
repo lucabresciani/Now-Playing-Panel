@@ -24,6 +24,7 @@ FIRST VIEWPORT: a 360×600 DIP card, radius 28, vertically centred on the work a
 FORM: pinned by the brief (Apple Liquid Glass, user-specified); no concept-seed roll; Operate mode; code-led. Seed key: pinned-by-brief.
 Signature interaction: the panel materialises from the edge. The glass slides in on a critically damped spring while its colour wash blooms in, and the motion can be interrupted mid-flight. On a track change the wash cross-fades to the new album's colour.
 ADAPTATIONS (accepted at finish review, 2026-12-03):
+- The glass is joined to the screen edge instead of floating 12 px off it (owner's request, 2026-12-10). It sits flush, with Apple continuous corners on the left and a concave 20 DIP fillet into the edge top and bottom, so it reads as emerging physically from the edge. The show spring lost its overshoot and the slide its fade for the same reason.
 - The card is 360×624, not 600. The six rows at contract sizes need about 608 DIP, and the spare space sits above the bottom-pinned utility row. `PanelWindow.xaml` Card Height and `PanelWindow.CardHeight` must stay equal.
 - The utility row also carries the output picker (a glass pill with the current output device and a menu to switch it) to the left of the lock. It replaced the earlier source label ("Spotify") at the owner's request on 2026-12-04.
 - Dark glass uses tint 0.45 and luminosity 0.66, cleared from the first build's 0.62 / 0.85 at the owner's request to show more desktop. Over a pure white window, text holds at least 4.9:1 (tertiary ink was raised to 90 % for it).

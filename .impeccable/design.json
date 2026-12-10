@@ -41,13 +41,13 @@
       { "name": "wash", "value": "radial-gradient(ellipse 95% 60% at 50% 40%, album/80 0%, album/40 60%, album/00 100%); layer opacity 0.75 with art, 0.35 without; dark theme multiplies the colour by 0.6", "purpose": "Layers 3a/3b: colour of the music bleeding through the glass." },
       { "name": "specular", "value": "linear-gradient(180deg, #FFFFFF24 0%, #FFFFFF08 12%, #FFFFFF00 30%)", "purpose": "Layer 4: light caught by the top of the glass." },
       { "name": "outer-line", "value": "1 DIP border, #00000040 dark / #0000001F light / WindowText in High Contrast", "purpose": "Layer 5: separation from bright content behind." },
-      { "name": "rim", "value": "1.25 DIP border inset 1, radius 27, linear-gradient(135deg, #FFFFFFA6 0%, #FFFFFF26 28%, #FFFFFF0D 62%, #FFF4E64D 100%)", "purpose": "Layer 6: rim of light, bright top-left, warm bottom-right." },
+      { "name": "rim", "value": "1.25 DIP stroke 1 DIP inside the silhouette (continuous corners, open along the screen edge), linear-gradient(135deg, #FFFFFFA6 0%, #FFFFFF26 28%, #FFFFFF0D 62%, #FFF4E64D 100%)", "purpose": "Layer 6: rim of light, bright top-left, warm bottom-right." },
       { "name": "orb-sheen", "value": "linear-gradient(180deg, #FFFFFF59 0%, #FFFFFF00 55%); opacity 0.75 rest, 1 hover", "purpose": "Glass highlight on the play orb." },
       { "name": "orb-rim", "value": "1 DIP ellipse stroke, linear-gradient(135deg, #FFFFFFCC, #FFFFFF26)", "purpose": "Rim of light on the play orb." }
     ],
     "motion": [
-      { "name": "show-spring", "value": "Vector3 spring on Translation, damping 0.86, period 55 ms, from current position", "purpose": "Card slides in from the right edge; interruptible." },
-      { "name": "hide-spring", "value": "Vector3 spring, damping 1.0, period 40 ms, to x = 380", "purpose": "Card leaves the way it came; window hidden after 420 ms (220 ms with animations off)." },
+      { "name": "show-spring", "value": "Vector3 spring on Translation, damping 1.0, period 55 ms, from current position, no fade", "purpose": "The sheet slides out of the right edge it is joined to; interruptible, never overshoots away from the edge." },
+      { "name": "hide-spring", "value": "Vector3 spring, damping 1.0, period 40 ms, to x = 368", "purpose": "Card leaves the way it came; window hidden after 420 ms (220 ms with animations off)." },
       { "name": "card-opacity", "value": "ScalarTransition 200 ms", "purpose": "Card fade on show and hide." },
       { "name": "wash-crossfade", "value": "ScalarTransition 700 ms on WashA/WashB opacity; bloom starts 90 ms after show", "purpose": "Wash blooms in behind the arriving glass and cross-fades on track change." },
       { "name": "press-dip", "value": "Vector3Transition 140 ms, scale 0.92 about centre on pointer press", "purpose": "Press feedback on every button; skipped with animations off." },
@@ -60,7 +60,7 @@
       "name": "Glass Card",
       "kind": "card",
       "refersTo": "glass-card",
-      "description": "The 360x624 panel: smoky acrylic, specular band, outer line and rim of light; padding 28/28/28/20.",
+      "description": "The 360x624 panel, flush against the right screen edge with Apple continuous radius-28 corners on the left and 20 DIP concave fillets into the edge: smoky acrylic, specular band, outer line and rim of light; padding 28/28/28/20.",
       "html": "<div class=\"ds-card\"><div class=\"ds-card-art\"></div><div class=\"ds-card-title\">Midnight Glass</div><div class=\"ds-card-artist\">The Test Signals</div></div>",
       "css": ".ds-card { position: relative; width: 360px; height: 624px; box-sizing: border-box; padding: 28px 28px 20px 28px; border-radius: 28px; background: radial-gradient(ellipse 95% 60% at 50% 40%, rgba(132,64,132,0.5) 0%, rgba(132,64,132,0.25) 60%, rgba(132,64,132,0) 100%), linear-gradient(180deg, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.03) 12%, rgba(255,255,255,0) 30%), rgba(16,16,20,0.78); backdrop-filter: blur(30px) saturate(1.2); border: 1px solid rgba(0,0,0,0.25); box-shadow: inset 1.25px 1.25px 0 rgba(255,255,255,0.65), inset -1.25px -1.25px 0 rgba(255,244,230,0.3); font-family: 'Segoe UI Variable', 'Segoe UI', sans-serif; color: #FFFFFF; } .ds-card-art { width: 304px; height: 304px; border-radius: 18px; background: linear-gradient(135deg, #FF6A3D, #7B2FF0); box-shadow: 0 18px 56px rgba(160,70,200,0.6); } .ds-card-title { margin-top: 18px; font-size: 20px; font-weight: 600; letter-spacing: -0.01em; } .ds-card-artist { margin-top: 1px; font-size: 14px; font-weight: 500; color: rgba(255,255,255,0.92); }"
     },
@@ -107,7 +107,7 @@
   ],
   "narrative": {
     "northStar": "The Record Under Glass",
-    "overview": "One 360×624 card of thin, smoky desktop acrylic slides out of the right screen edge. The cover art is its light source: the album's colour bleeds through the glass as a radial wash, glows under the art, fills the play orb and inks the active toggles. Apart from that colour the panel is achromatic: white ink on smoke (dark) or near-black ink on milk (light). It has no window chrome. The rim of light and the material define the shape, not a border.\n\nThe panel is dense and quiet. It has six stacked rows, round controls with no chrome at rest, hairline sliders, and three text sizes. Motion is physical: a critically damped spring brings the card in, and it leaves the way it came.",
+    "overview": "One 360×624 sheet of thin, smoky desktop acrylic grows out of the right screen edge: flush against it, with Apple continuous corners on its left and a concave fillet where it meets the edge. The cover art is its light source: the album's colour bleeds through the glass as a radial wash, glows under the art, fills the play orb and inks the active toggles. Apart from that colour the panel is achromatic: white ink on smoke (dark) or near-black ink on milk (light). It has no window chrome. The rim of light and the material define the shape, not a border.\n\nThe panel is dense and quiet. It has six stacked rows, round controls with no chrome at rest, hairline sliders, and three text sizes. Motion is physical: a critically damped spring brings the card in, and it leaves the way it came.",
     "keyCharacteristics": [
       "Six glass layers: backdrop, solid plate (fallback), wash A/B, specular, outer line, rim.",
       "The album colour is the only accent; nothing else is chromatic.",
@@ -123,7 +123,7 @@
     ],
     "dos": [
       "Do take every accent from the playing album through `ArtColor`, and adjust it to its surface (orb deepened to a brightest channel of 120 at E6; toggle ink lifted to 235 on dark, deepened to 110 on light).",
-      "Do keep the six-layer glass stack in its order, at radius 28 (rim 27 inset 1).",
+      "Do keep the six-layer glass stack in its order, all on the one silhouette (Glass/PanelShape): flush to the edge, continuous radius-28 corners, 20 DIP fillets.",
       "Do make every control a circle, with no chrome at rest and a disc only on hover or press.",
       "Do keep text to 20/600, 14/500 and 12/500 in Segoe UI Variable, and icons in Segoe Fluent Icons.",
       "Do gate every animation on the Windows animation setting, and swap the glass for the solid plate when transparency is off or High Contrast is on.",
@@ -134,7 +134,7 @@
       "Don't use flat rectangular buttons, list rows or dividers on the glass.",
       "Don't lighten dark glass with the wash; on dark glass it is multiplied by 0.6 so it tints the smoke.",
       "Don't show the art glow behind the translucent placeholder.",
-      "Don't add bounce to the show spring (damping 0.86) or to the hide spring (damping 1.0)."
+      "Don't add bounce or overshoot to the show or hide springs (both damping 1.0): the sheet must never leave the edge."
     ]
   }
 }

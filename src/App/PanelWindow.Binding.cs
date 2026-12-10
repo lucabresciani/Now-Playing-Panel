@@ -33,7 +33,7 @@ public sealed partial class PanelWindow
     private const double ArtSize = 304;
 
     private Color _accent = ArtColor.Neutral;
-    private Border? _activeWash;   // the wash layer currently carrying the music's colour
+    private Microsoft.UI.Xaml.Shapes.Path? _activeWash;   // the wash layer currently carrying the music's colour
     private double _washTarget;    // its opacity when the panel is shown
     private bool _seekDragging, _volumeDragging, _settingProgress, _settingVolume;
     private DispatcherQueueTimer _progressTimer = null!;
@@ -200,7 +200,7 @@ public sealed partial class PanelWindow
         // While the panel is hidden the new layer is painted but held dark, so the next show still blooms.
         var incoming = _activeWash == WashA ? WashB : WashA;
         var outgoing = incoming == WashA ? WashB : WashA;
-        incoming.Background = WashBrush(color);
+        incoming.Fill = WashBrush(color);
         outgoing.Opacity = 0;
         _washTarget = hasArt ? 0.6 : 0.3;
         _activeWash = incoming;
@@ -221,23 +221,26 @@ public sealed partial class PanelWindow
     /// <summary>Repaints the wash for the current theme (dark glass is tinted by the colour, never lightened).</summary>
     private void RepaintWash()
     {
-        if (_activeWash is { } w) w.Background = WashBrush(_accent);
+        if (_activeWash is { } w) w.Fill = WashBrush(_accent);
     }
 
     /// <summary>
     /// The colour of the music as a glow that peaks behind the (opaque) art, not behind the text.
     /// On dark glass the colour is darkened so it tints the smoke instead of washing it toward grey.
     /// </summary>
+    private const double WashCenterY = (Flare + 0.4 * CardHeight) / (CardHeight + 2 * Flare);
+
     private RadialGradientBrush WashBrush(Color c)
     {
         if (Root.ActualTheme != ElementTheme.Light)
             c = Color.FromArgb(255, (byte)(c.R * 0.6), (byte)(c.G * 0.6), (byte)(c.B * 0.6));
         return new RadialGradientBrush
         {
-            Center = new Windows.Foundation.Point(0.5, 0.4),
-            GradientOrigin = new Windows.Foundation.Point(0.5, 0.4),
+            // Centred at 40 % of the body, which sits between the two fillets of the silhouette.
+            Center = new Windows.Foundation.Point(0.5, WashCenterY),
+            GradientOrigin = new Windows.Foundation.Point(0.5, WashCenterY),
             RadiusX = 0.95,
-            RadiusY = 0.6,
+            RadiusY = 0.6 * CardHeight / (CardHeight + 2 * Flare),
             GradientStops =
             {
                 new GradientStop { Color = Color.FromArgb(0x80, c.R, c.G, c.B), Offset = 0 },

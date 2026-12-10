@@ -42,13 +42,14 @@ typography:
     fontSize: "12px"
     fontWeight: 500
 rounded:
-  card: "28px"
-  rim: "27px"
+  card: "28px continuous (left corners only)"
+  edge-fillet: "20px concave"
+  rim: "26.4px continuous"
   art: "18px"
   full: "9999px"
 spacing:
   card-padding: "28px 28px 20px 28px"
-  edge-gap: "12px"
+  edge-gap: "0px"
   title-top: "18px"
   progress-top: "10px"
   transport-top: "8px"
@@ -103,7 +104,7 @@ Evidence: the shipped code and two dark-theme captures (`.impeccable/review/pane
 
 **Creative North Star: "The Record Under Glass"**
 
-One 360×624 card of thin, smoky desktop acrylic slides out of the right screen edge. The cover art is its light source: the album's colour bleeds through the glass as a radial wash, glows under the art, fills the play orb and inks the active toggles. Apart from that colour the panel is achromatic: white ink on smoke (dark) or near-black ink on milk (light). It has no window chrome. The rim of light and the material define the shape, not a border.
+One 360×624 sheet of thin, smoky desktop acrylic grows out of the right screen edge: flush against it, with Apple continuous corners on its left and a concave fillet where it meets the edge. The cover art is its light source: the album's colour bleeds through the glass as a radial wash, glows under the art, fills the play orb and inks the active toggles. Apart from that colour the panel is achromatic: white ink on smoke (dark) or near-black ink on milk (light). It has no window chrome. The rim of light and the material define the shape, not a border.
 
 The panel is dense and quiet. It has six stacked rows, round controls with no chrome at rest, hairline sliders, and three text sizes. Motion is physical: a critically damped spring brings the card in, and it leaves the way it came.
 
@@ -154,7 +155,7 @@ The panel is achromatic glass with one borrowed hue, the album's.
 
 ## Layout
 
-- **Window:** 8 DIP margin + 360 card + 12 DIP edge gap, placed against the right edge of the work area under the cursor and vertically centred. The OS window never moves; only the card translates.
+- **Window:** 8 DIP margin + 360 card, 624 + 2 × 20 DIP tall (the body plus a fillet above and below), placed flush against the right edge of the work area under the cursor and vertically centred. The OS window never moves; only the card translates, so the screen edge clips the glass as it slides.
 - **Card:** 360×624 DIP. The direction contract asked for 600, but the six rows at contract sizes need about 608 DIP, so the card grew and the spare space sits above the bottom-pinned utility row. The `Card` Height in `PanelWindow.xaml` and `PanelWindow.CardHeight` must stay equal.
 - **Padding:** 28 top, 28 left, 28 right, 20 bottom, leaving a 304 DIP content column.
 - **Rows, top to bottom:**
@@ -170,13 +171,20 @@ The panel is achromatic glass with one borrowed hue, the album's.
 
 Depth comes from the glass layers and one coloured glow. Nothing uses a structural drop shadow.
 
-### Glass stack (bottom to top, all radius 28 except the rim)
+### Silhouette
+- **Body:** 360×624, flush against the screen edge: its right side has no corners and no edge line.
+- **Left corners:** Apple continuous corners, radius 28: the curve eases in over 1.53 × 28 DIP of each edge instead of jumping from straight to a circle (UIKit's three-Bézier construction, `Glass/PanelShape`).
+- **Edge fillets:** where the top and bottom edges meet the screen edge they bend into it along a concave 20 DIP quarter circle, so the sheet reads as part of the edge.
+- **How it is built:** the system blur only takes rectangles with circular corners, so the body's blur has circular left corners (radius 28; it differs from the continuous curve by under half a DIP, hidden under the edge lines) and each fillet has a 20 DIP square of blur. The window region cuts the quarter disc out of each square. A region edge is not anti-aliased; at 200 % that is a half-DIP step, covered by the outer line and the rim except at the fillet's last 30°, where those lines stop so no seam runs along the screen's last pixel column.
+- Every other layer (plate, wash, specular, edge lines) is a XAML `Path` on the same silhouette.
+
+### Glass stack (bottom to top, all on the silhouette)
 1. **Backdrop:** thin `DesktopAcrylicController`, pinned to its active look (`IsInputActive = true`) because the panel never takes focus. Dark: tint `acrylic-tint-dark`, tint opacity 0.45, luminosity 0.66. Light: tint `acrylic-tint-light`, tint opacity 0.24, luminosity 0.64. These are clearer than the first build (0.62 / 0.85 dark), at the owner's request: more of the desktop shows through. The fallback colour is the theme's solid plate.
 2. **Solid plate:** `solid-plate-*`, shown only in High Contrast or when Windows transparency effects are off.
-3. **Wash A / Wash B:** a radial gradient, centre and origin (0.5, 0.4), radius 0.95 × 0.6. Stops are album colour at alpha 80 (0), 40 (0.6) and 00 (1). Layer opacity is 0.6 with art and 0.3 without. The two layers cross-fade on track change.
-4. **Specular band:** a vertical gradient of white at alpha 24 (0), 08 (0.12) and 00 (0.3).
-5. **Outer line:** 1 DIP, `glass-outer-line-*`.
-6. **Rim of light:** 1.25 DIP, inset 1, radius 27. A diagonal gradient (top-left to bottom-right) of white at alpha A6 (0), 26 (0.28) and 0D (0.62), then warm white #FFF4E6 at alpha 4D (1).
+3. **Wash A / Wash B:** a radial gradient, centre and origin at 40 % of the body's height (0.5, 0.4 of the body), radius 0.95 × 0.6 of the body. Stops are album colour at alpha 80 (0), 40 (0.6) and 00 (1). Layer opacity is 0.6 with art and 0.3 without. The two layers cross-fade on track change.
+4. **Specular band:** a vertical gradient over the body of white at alpha 24 (0), 08 (0.12) and 00 (0.3); the top fillet takes the first stop.
+5. **Outer line:** 1 DIP just inside the edge, `glass-outer-line-*`. Open along the screen edge.
+6. **Rim of light:** 1.25 DIP, inset 1 (its centre line 1.6 DIP in), open along the screen edge. A diagonal gradient (top-left to bottom-right) of white at alpha A6 (0), 26 (0.28) and 0D (0.62), then warm white #FFF4E6 at alpha 4D (1).
 
 ### Shadow Vocabulary
 - **Art glow:** a composition drop shadow, blur 56, offset (0, 18), opacity 0.85, coloured by the album and animated to each new colour over 700 ms. The caster is inset 20 DIP from the art. It is visible only behind real cover art, never behind the translucent placeholder.
@@ -186,7 +194,7 @@ Depth comes from the glass layers and one coloured glow. Nothing uses a structur
 
 ## Shapes
 
-- The card has radius 28, and the rim sits inside it at 27.
+- The sheet has Apple continuous corners of radius 28 on the left, no corners on the screen edge, and 20 DIP concave fillets into the edge. The rim follows the same outline 1 DIP inside.
 - The art has radius 18.
 - Every control is a full circle, except the output picker, a pill of radius 16.
 - The sliders are 3 DIP lines with 12 DIP round thumbs and no thumb border.
@@ -258,11 +266,11 @@ Depth comes from the glass layers and one coloured glow. Nothing uses a structur
 - With no art, it shows the placeholder fill and the 72 DIP glyph E C4F in tertiary ink.
 
 ### Motion (all components)
-- **Show:** a spring on Translation, damping 0.86, period 55 ms. It starts from wherever the card is, so it can be interrupted. Card opacity goes to 1 over 200 ms.
-- **Hide:** a spring back off-screen (card width + 20), damping 1.0, period 40 ms, while opacity goes to 0 over 200 ms. The window is hidden after 420 ms (220 ms with animations off).
+- **Show:** a spring on Translation, damping 1.0 (critically damped), period 55 ms. It starts from wherever the card is, so it can be interrupted. No fade: the sheet is solid and the screen edge reveals it. No overshoot either, because the sheet is joined to the edge and an overshoot would pull it away for a moment.
+- **Hide:** a spring back into the edge (card width + 8), damping 1.0, period 40 ms, at full opacity. The window is hidden after 420 ms (220 ms with animations off).
 - **Wash:** a 700 ms opacity cross-fade between A and B. On show, the wash blooms in 90 ms after the card starts moving.
 - **Press dip:** scale 0.92 around the centre on pointer press, transitioning over 140 ms, and back to 1 on release, capture loss or exit.
-- **Windows "Animation effects" off:** no spring and no dip; the card snaps into place and the wash appears at once.
+- **Windows "Animation effects" off:** no spring and no dip; the card cross-fades in and out in place over 200 ms and the wash appears at once.
 
 ### Accessibility
 - **Contrast:** the floor is 4.5:1 for every text run. In the dark theme, over a pure white window (the worst case), the brightest glass behind text measured #676769: about 5.6:1 for full ink, 5.1:1 for secondary and 4.9:1 for tertiary. The light theme and High Contrast were not measured or captured.
@@ -273,7 +281,7 @@ Depth comes from the glass layers and one coloured glow. Nothing uses a structur
 
 ### Do:
 - **Do** take every accent from the playing album through `ArtColor`, and adjust it to its surface (orb deepened to a brightest channel of 120 at E6; toggle ink lifted to 235 on dark, deepened to 110 on light).
-- **Do** keep the six-layer glass stack in its order, at radius 28 (rim 27 inset 1).
+- **Do** keep the six-layer glass stack in its order, all on the one silhouette (`Glass/PanelShape`): flush to the edge, continuous radius-28 corners, 20 DIP fillets.
 - **Do** make every control a circle, with no chrome at rest and a disc only on hover or press.
 - **Do** keep text to 20/600, 14/500 and 12/500 in Segoe UI Variable, and icons in Segoe Fluent Icons.
 - **Do** gate every animation on the Windows animation setting, and swap the glass for the solid plate when transparency is off or High Contrast is on.
@@ -284,4 +292,5 @@ Depth comes from the glass layers and one coloured glow. Nothing uses a structur
 - **Don't** use flat rectangular buttons, list rows or dividers on the glass.
 - **Don't** lighten dark glass with the wash; on dark glass it is multiplied by 0.6 so it tints the smoke.
 - **Don't** show the art glow behind the translucent placeholder.
-- **Don't** add bounce to the show spring (damping 0.86) or to the hide spring (damping 1.0).
+- **Don't** add bounce or overshoot to the show or hide springs (both damping 1.0): the sheet must never leave the edge.
+- **Don't** draw an edge line along the screen edge or let the fillet lines reach the screen's last pixel column.
