@@ -155,7 +155,7 @@ The panel is achromatic glass with one borrowed hue, the album's.
 
 ## Layout
 
-- **Window:** 8 DIP margin + 360 card, 624 + 2 × 20 DIP tall (the body plus a fillet above and below), placed flush against the right edge of the work area under the cursor and vertically centred. The OS window never moves; only the card translates, so the screen edge clips the glass as it slides. The window region follows the glass, so clicks in the margin and in the fillet bites reach the app below, and hovering a fillet counts as hovering the panel. On a work area shorter than the panel the window shrinks and a `Viewbox` scales the whole panel down to fit, rather than covering the taskbar.
+- **Window:** 8 DIP margin + 360 card, 624 + 2 × 20 DIP tall (the body plus a fillet above and below), placed flush against the right edge of the work area under the cursor and vertically centred. The OS window never moves; only the card translates, so the screen edge clips the glass as it slides. The window region follows the glass, so clicks in the margin and in the fillet bites reach the app below, and hovering a fillet counts as hovering the panel. An open menu is added to the region so the cut margins never clip it, and a scaling change while the panel is open places it again. On a work area shorter than the panel the window shrinks and a `Viewbox` scales the whole panel down to fit, rather than covering the taskbar.
 - **Card:** 360×624 DIP. The direction contract asked for 600, but the six rows at contract sizes need about 608 DIP, so the card grew and the spare space sits above the bottom-pinned utility row. `PanelWindow.CardHeight` is the body; `PanelWindow` sets the `Card` height (body + 2 × fillet) and every fillet-dependent margin in code, so the XAML values are only design-time placeholders.
 - **Padding:** 28 top, 28 left, 28 right, 20 bottom, leaving a 304 DIP content column.
 - **Rows, top to bottom:**
@@ -270,7 +270,7 @@ Depth comes from the glass layers and one coloured glow. Nothing uses a structur
 - **Hide:** the fillets drop at once, then a spring back into the edge (card width + 8), damping 1.0, period 40 ms, at full opacity. The window is hidden after 420 ms (220 ms with animations off).
 - **Wash:** a 700 ms opacity cross-fade between A and B. On show, the wash blooms in 90 ms after the card starts moving.
 - **Press dip:** scale 0.92 around the centre on pointer press, transitioning over 140 ms, and back to 1 on release, capture loss or exit.
-- **Windows "Animation effects" off:** no spring and no dip; the card cross-fades in and out in place over 200 ms and the wash appears at once.
+- **Windows "Animation effects" off:** no spring and no dip; the card cross-fades in and out in place over 200 ms, fillets included, and the wash appears at once.
 
 ### Accessibility
 - **Contrast:** the floor is 4.5:1 for every text run. In the dark theme, over a pure white window (the worst case), the brightest glass behind text measured #676769: about 5.6:1 for full ink, 5.1:1 for secondary and 4.9:1 for tertiary. The light theme and High Contrast were not measured or captured.

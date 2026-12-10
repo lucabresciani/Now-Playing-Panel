@@ -41,6 +41,7 @@ public sealed partial class PanelWindow : Window
     private int _dockedFor = -1;            // the show transition the fillets have grown for
     private double _placedScale;            // physical pixels per panel DIP at the last placement (0: not placed yet)
     private int _placedWidth;
+    private double _placedFit = 1;           // the fit factor at the last placement
 
     /// <summary>True from the moment a show starts until a hide starts.</summary>
     public bool IsShown { get; private set; }
@@ -74,10 +75,17 @@ public sealed partial class PanelWindow : Window
         Backdrop.Margin = Body.Margin = new Thickness(0, Flare, 0, Flare);
         SpecularBrush.StartPoint = new Windows.Foundation.Point(0, Flare);
         SpecularBrush.EndPoint = new Windows.Foundation.Point(0, Flare + CardHeight);
+        // Brushes on the silhouette map in absolute coordinates over the body: a relative brush would follow the
+        // geometry's bounds, which grow with the fillets, and the light would drift as they dock.
+        RimBrush.StartPoint = new Windows.Foundation.Point(0, Flare);
+        RimBrush.EndPoint = new Windows.Foundation.Point(CardWidth, Flare + CardHeight);
         SetFillet(0);
 
         InitializeBinding();
         InitializeSpectrum();
+        Root.Loaded += (_, _) => Root.XamlRoot.Changed += OnXamlRootChanged;
+        OutputMenu.Opened += (_, _) => TrackPopups(true);
+        OutputMenu.Closed += (_, _) => TrackPopups(false);
 
         ApplyTheme();
         _uiSettings.ColorValuesChanged += (_, _) => DispatcherQueue.TryEnqueue(ApplyTheme);
@@ -186,7 +194,9 @@ public sealed partial class PanelWindow : Window
         if (!IsShown) return;
         IsShown = false;
         int token = ++_transition;
-        Undock(); // the fillets are fixed to the screen edge; the sheet leaves without them
+        // The fillets are fixed to the screen edge, so a sliding sheet leaves without them; a fading one keeps them
+        // until it is gone.
+        if (_uiSettings.AnimationsEnabled) Undock();
         ShownChanged?.Invoke(false);
 
         if (_uiSettings.AnimationsEnabled)
@@ -204,6 +214,7 @@ public sealed partial class PanelWindow : Window
         {
             if (token != _transition) return; // re-shown mid-flight
             AppWindow.Hide();
+            Undock();
             Card.OpacityTransition = null;
             Card.Opacity = 0;
             Card.Translation = Offscreen;
@@ -288,7 +299,7 @@ public sealed partial class PanelWindow : Window
         int y = work.Top + Math.Max(0, (work.Bottom - work.Top - h) / 2);
 
         AppWindow.MoveAndResize(new RectInt32(x, y, w, h));
-        (_placedScale, _placedWidth) = (s, w);
+        (_placedScale, _placedWidth, _placedFit) = (s, w, fit);
         ApplyRegion();
         // The body plus the room for its fillets: hovering a fillet keeps the panel open.
         CardScreenRect = new PixelRect(x + (int)Math.Round(Margin * s), y, x + w, y + h);
@@ -326,6 +337,46 @@ public sealed partial class PanelWindow : Window
                 DeleteObject(square);
             }
         }
+        // An open menu is laid out anywhere in the window, including the margins the region cuts away: keep it whole.
+        if (Root.XamlRoot is { } xamlRoot)
+        {
+            double k = xamlRoot.RasterizationScale;
+            foreach (var popup in VisualTreeHelper.GetOpenPopupsForXamlRoot(xamlRoot))
+            {
+                if (popup.Child is not FrameworkElement child || child.ActualWidth <= 0) continue;
+                var r = child.TransformToVisual(null).TransformBounds(new Windows.Foundation.Rect(0, 0, child.ActualWidth, child.ActualHeight));
+                var box = CreateRectRgn((int)Math.Floor(r.Left * k), (int)Math.Floor(r.Top * k), (int)Math.Ceiling(r.Right * k), (int)Math.Ceiling(r.Bottom * k));
+                CombineRgn(region, region, box, RGN_OR);
+                DeleteObject(box);
+            }
+        }
         if (SetWindowRgn(Hwnd, region, true) == 0) DeleteObject(region); // on success the window owns it
+    }
+
+    /// <summary>Recuts the region around the open menus now and whenever they change size (their items load late).</summary>
+    private void TrackPopups(bool open)
+    {
+        if (Root.XamlRoot is not { } xamlRoot) return;
+        foreach (var popup in VisualTreeHelper.GetOpenPopupsForXamlRoot(xamlRoot))
+        {
+            if (popup.Child is not FrameworkElement child) continue;
+            child.SizeChanged -= OnPopupSizeChanged;
+            if (open) child.SizeChanged += OnPopupSizeChanged;
+        }
+        // Opened fires before the menu's first layout; Closed before it leaves the tree. Recut once both settle.
+        DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, ApplyRegion);
+    }
+
+    private void OnPopupSizeChanged(object sender, SizeChangedEventArgs e) => ApplyRegion();
+
+    /// <summary>
+    /// A scaling change while the panel is open resizes the window under it; place it again so the window, the region
+    /// and the hover rectangle follow (they are otherwise only placed when the panel opens).
+    /// </summary>
+    private void OnXamlRootChanged(XamlRoot sender, XamlRootChangedEventArgs args)
+    {
+        double scale = sender.RasterizationScale * _placedFit;
+        if (_placedScale == 0 || Math.Abs(scale - _placedScale) < 0.001 || !AppWindow.IsVisible) return;
+        PlaceAtRightEdge();
     }
 }

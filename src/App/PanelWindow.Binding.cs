@@ -224,25 +224,25 @@ public sealed partial class PanelWindow
         if (_activeWash is { } w) w.Fill = WashBrush(_accent);
     }
 
-    /// <summary>The wash's centre, at 40 % of the body, as a fraction of the silhouette (body plus fillet room).</summary>
-    private const double WashCenterY = (Flare + 0.4 * CardHeight) / (CardHeight + 2 * Flare);
+    /// <summary>The wash's centre, at 40 % of the body, in the silhouette's coordinates (the body starts at y = Flare).</summary>
+    private static readonly Windows.Foundation.Point WashCenter = new(CardWidth / 2, Flare + 0.4 * CardHeight);
 
     /// <summary>
     /// The colour of the music as a glow that peaks behind the (opaque) art, not behind the text.
     /// On dark glass the colour is darkened so it tints the smoke instead of washing it toward grey.
     /// </summary>
-
     private RadialGradientBrush WashBrush(Color c)
     {
         if (Root.ActualTheme != ElementTheme.Light)
             c = Color.FromArgb(255, (byte)(c.R * 0.6), (byte)(c.G * 0.6), (byte)(c.B * 0.6));
         return new RadialGradientBrush
         {
-            // Centred at 40 % of the body, which sits between the two fillets of the silhouette.
-            Center = new Windows.Foundation.Point(0.5, WashCenterY),
-            GradientOrigin = new Windows.Foundation.Point(0.5, WashCenterY),
-            RadiusX = 0.95,
-            RadiusY = 0.6 * CardHeight / (CardHeight + 2 * Flare),
+            // Absolute, so the glow stays put while the fillets (and with them the geometry's bounds) grow.
+            MappingMode = BrushMappingMode.Absolute,
+            Center = WashCenter,
+            GradientOrigin = WashCenter,
+            RadiusX = 0.95 * CardWidth,
+            RadiusY = 0.6 * CardHeight,
             GradientStops =
             {
                 new GradientStop { Color = Color.FromArgb(0x80, c.R, c.G, c.B), Offset = 0 },

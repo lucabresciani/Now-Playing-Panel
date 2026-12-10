@@ -284,7 +284,7 @@
             <Path x:Name="OuterLine" Stroke="{ThemeResource GlassOuterLine}" StrokeThickness="1" IsHitTestVisible="False" />
             <Path x:Name="Rim" StrokeThickness="1.25" IsHitTestVisible="False">
                 <Path.Stroke>
-                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <LinearGradientBrush x:Name="RimBrush" MappingMode="Absolute" StartPoint="0,20" EndPoint="360,644">
                         <GradientStop Color="#A6FFFFFF" Offset="0" />
                         <GradientStop Color="#26FFFFFF" Offset="0.28" />
                         <GradientStop Color="#0DFFFFFF" Offset="0.62" />
